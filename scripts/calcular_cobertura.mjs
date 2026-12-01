@@ -19,6 +19,9 @@
 //   inputs/RutaBusesV2.geojson          (recorridos de buses)
 //   inputs/UV_COPIAPO.geojson           (unidades vecinales, campo urbano = 1)
 //   inputs/UV_FICTICIAS.geojson         (opcional: UV ficticias, mismo formato)
+//   inputs/paraderos.geojson            (opcional: paraderos DTPR, ver scripts/paraderos.mjs).
+//                                        Si existe, también se mide la distancia al paradero
+//                                        más cercano (campos dist_par, banda_par, p_*)
 // Salidas:
 //   inputs/manzanas_cobertura.geojson   (manzanas livianas para el mapa)
 //   inputs/cobertura_uv.json            (resumen por UV y total)
@@ -39,6 +42,8 @@ const leer = f => JSON.parse(fs.readFileSync(`${DIR}/${f}`, 'utf8'));
 const manzanas = leer(ARCHIVO_MANZANAS);
 const rutas    = leer('RutaBusesV2.geojson');
 const uvs      = leer('UV_COPIAPO.geojson');
+// Paraderos oficiales (DTPR): la gente sube en ellos, no en cualquier punto de la ruta
+const paraderos = fs.existsSync(`${DIR}/paraderos.geojson`) ? leer('paraderos.geojson').features : [];
 
 // UV ficticias: áreas urbanas sin UV propia (p. ej. sectores altos dentro de la
 // UV rural COPIAPÓ ESTE). Se suman como una UV urbana más.
@@ -142,6 +147,8 @@ for (const f of rutas.features) {
   }
 }
 
+const ptsParaderos = paraderos.map(f => proyectar(f.geometry.coordinates));
+
 const uvsUrbanas = uvs.features
   .filter(f => f.properties.urbano === 1)
   .map(f => ({
@@ -167,6 +174,8 @@ function vacio() {
   return {
     poblacion: 0, manzanas: 0, menos_200: 0, entre_200_400: 0, mas_400: 0,
     tp_lejos_200: 0, // usuarios de transporte público que viven a 200 m o más de un recorrido
+    // Lo mismo, midiendo hasta el paradero más cercano
+    p_menos_200: 0, p_entre_200_400: 0, p_mas_400: 0, tp_lejos_par_200: 0,
     censo: Object.fromEntries([
       ...CAMPOS_SUMA.map(c => [c, 0]),
       ...CAMPOS_PROMEDIO.flatMap(c => [[c + '_x_per', 0], [c + '_per', 0]])
@@ -198,6 +207,9 @@ const salidaManzanas = manzanas.features.map(f => {
   }
 
   const banda = dist < BANDAS[0] ? 0 : dist <= BANDAS[1] ? 1 : 2;
+  let distPar = Infinity;
+  for (const q of ptsParaderos) { const d = Math.hypot(c[0] - q[0], c[1] - q[1]); if (d < distPar) distPar = d; }
+  const bandaPar = !ptsParaderos.length ? null : distPar < BANDAS[0] ? 0 : distPar <= BANDAS[1] ? 1 : 2;
   const uv = uvsUrbanas.find(u => dentroDePoligonos(c, u.polis)) || uvPorMayoria(f.geometry);
   const destino = uv ? resumenUV[uv.nombre] : fueraUV;
 
@@ -209,6 +221,10 @@ const salidaManzanas = manzanas.features.map(f => {
     r.manzanas += 1;
     r[CLAVES[banda]] += pob;
     if (banda > 0) r.tp_lejos_200 += usanTP;
+    if (bandaPar != null) {
+      r['p_' + CLAVES[bandaPar]] += pob;
+      if (bandaPar > 0) r.tp_lejos_par_200 += usanTP;
+    }
     CAMPOS_SUMA.forEach(k => { r.censo[k] += p[k] || 0; });
     CAMPOS_PROMEDIO.forEach(k => {
       if (p[k] != null && pob > 0) {
@@ -224,6 +240,8 @@ const salidaManzanas = manzanas.features.map(f => {
       n_per: pob,
       dist_ruta: Math.round(dist),
       banda,
+      dist_par: isFinite(distPar) ? Math.round(distPar) : null,
+      banda_par: bandaPar,
       uv: uv ? uv.nombre : null,
       // % que usa transporte público (null si hay muy pocas personas para que sea confiable)
       tp: seTrasladan >= MIN_PERSONAS_TP ? Math.round(100 * usanTP / seTrasladan) : null
@@ -249,13 +267,17 @@ function limpiar(r) {
     entre_200_400: Math.round(r.entre_200_400),
     mas_400: Math.round(r.mas_400),
     tp_lejos_200: Math.round(r.tp_lejos_200),
+    p_menos_200: Math.round(r.p_menos_200),
+    p_entre_200_400: Math.round(r.p_entre_200_400),
+    p_mas_400: Math.round(r.p_mas_400),
+    tp_lejos_par_200: Math.round(r.tp_lejos_par_200),
     censo
   };
 }
 
 const resumen = {
   generado: new Date().toISOString().slice(0, 10),
-  metodo: 'Distancia en línea recta desde el centro de cada manzana al recorrido de bus más cercano.',
+  metodo: 'Distancia en línea recta desde el centro de cada manzana al recorrido de bus más cercano (menos_200…) y al paradero más cercano (p_menos_200…).',
   bandas_m: BANDAS,
   fuente_poblacion: 'Censo 2024 (INE), datos por manzana',
   total: limpiar(total),
@@ -280,6 +302,10 @@ console.log(`Población total: ${t.poblacion}`);
 console.log(`  < ${BANDAS[0]} m: ${pct(t.menos_200, t.poblacion)} · ${BANDAS[0]}–${BANDAS[1]} m: ${pct(t.entre_200_400, t.poblacion)} · > ${BANDAS[1]} m: ${pct(t.mas_400, t.poblacion)}`);
 console.log(`Usan transporte público: ${pct(t.censo.n_transporte_publico, tTras)} de quienes se trasladan`);
 console.log(`Usuarios de transporte público a 200 m o más de un recorrido: ${t.tp_lejos_200}`);
+if (ptsParaderos.length) {
+  console.log(`Al paradero (${ptsParaderos.length} paraderos): < ${BANDAS[0]} m ${pct(t.p_menos_200, t.poblacion)} · ${BANDAS[0]}–${BANDAS[1]} m ${pct(t.p_entre_200_400, t.poblacion)} · > ${BANDAS[1]} m ${pct(t.p_mas_400, t.poblacion)}`);
+  console.log(`Usuarios de transporte público a 200 m o más de un paradero: ${t.tp_lejos_par_200}`);
+}
 console.log(`Fuera de UV urbanas: ${resumen.fuera_uv_urbana.poblacion} personas\n`);
 
 console.log('UV'.padEnd(20), 'Pobl.'.padStart(7), '<200m'.padStart(8), '%TP'.padStart(7), 'TP lejos'.padStart(9));

@@ -1628,6 +1628,7 @@
       { clave: 'allegados', nombre: 'Hogares allegados',    unidad: '%',        pct: true,  dec: 1 },
       { clave: 'sincontrato', nombre: 'Arriendo sin contrato', unidad: '%',     pct: true,  dec: 1 },
       { clave: 'dist',    nombre: 'Distancia al bus',       unidad: 'm',        pct: false, dec: 0 },
+      { clave: 'paradero', nombre: 'Distancia a un paradero', unidad: 'm',      pct: false, dec: 0 },
       { clave: 'relave',  nombre: 'Distancia a un relave',  unidad: 'm',        pct: false, dec: 0, invertir: true },  // cerca = oscuro
       { clave: 'colegio', nombre: 'Distancia a un colegio', unidad: 'm',        pct: false, dec: 0 }
     ];
@@ -1891,7 +1892,7 @@
       map.setTerrain({ source: 'relieve', exaggeration: 1.6 });
       if (map.setSky) map.setSky({ 'sky-color': '#0b0f14', 'horizon-color': '#1a2430', 'fog-color': '#0b0f14', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.3 });
 
-      const [manzanas, rutas, uvs, ficticias, cobertura, relaves, relavesPorMz, colegios, colegiosPorMz, paes, simce] = await Promise.all([
+      const [manzanas, rutas, uvs, ficticias, cobertura, relaves, relavesPorMz, colegios, colegiosPorMz, paes, simce, paraderosMz] = await Promise.all([
         fetch('inputs/manzanas_3d.geojson').then(r => r.json()),
         fetch('inputs/RutaBusesV2.geojson').then(r => r.json()).catch(() => null),
         fetch('inputs/UV_COPIAPO.geojson').then(r => r.json()).catch(() => null),
@@ -1902,8 +1903,11 @@
         fetch('inputs/colegios_atlas.geojson').then(r => r.json()).catch(() => null),
         fetch('inputs/colegios_manzanas.json').then(r => r.json()).catch(() => null),
         fetch('inputs/paes_2026.json').then(r => r.json()).catch(() => null),
-        fetch('inputs/simce_2025.json').then(r => r.json()).catch(() => null)
+        fetch('inputs/simce_2025.json').then(r => r.json()).catch(() => null),
+        fetch('inputs/paraderos_manzanas.json').then(r => r.json()).catch(() => null)
       ]);
+      // Distancia al paradero más cercano (scripts/paraderos.mjs)
+      if (paraderosMz) manzanas.features.forEach(f => { const r = paraderosMz.manzanas[f.properties.id]; if (r && !f.properties.sinPoblacion) f.properties.paradero = r[0]; });
       paes2026 = paes;
       simce2025 = simce;
       relavesGeo = relaves;
@@ -2027,7 +2031,8 @@
         const q = p => xs[Math.min(xs.length - 1, Math.floor(p * xs.length))];
         r[v.clave] = xs.length ? { min: q(0.02), max: q(0.98) } : { min: 0, max: 1 };
         if (v.clave === 'relave') r[v.clave] = { min: 0, max: 2000 };
-        if (v.clave === 'colegio') r[v.clave] = { min: 0, max: 1500 };   // escala fija: lo que importa es el primer par de km   // sin datos (p. ej. bus en T. Amarilla)
+        if (v.clave === 'colegio') r[v.clave] = { min: 0, max: 1500 };
+        if (v.clave === 'paradero') r[v.clave] = { min: 0, max: 800 };   // escala fija: lo que importa es el primer par de km   // sin datos (p. ej. bus en T. Amarilla)
       });
       return r;
     }
@@ -2057,6 +2062,7 @@
       deficit: 'Déficit cuantitativo del Censo: viviendas que faltan (por hogares allegados, núcleos hacinados o viviendas irrecuperables), por cada 100 hogares.',
       allegados: 'Hogares que comparten la vivienda de otro hogar.',
       sincontrato: 'Hogares que arriendan sin contrato, sobre el total de hogares según su tenencia.',
+      paradero: 'Distancia en línea recta desde el centro de la manzana al paradero más cercano (647 paraderos oficiales; datos: app Red Regional, DTPR). La gente sube en los paraderos, así que mide mejor el acceso que la distancia al recorrido.',
       colegio: 'Distancia desde el centro de la manzana al borde del colegio o liceo más cercano que imparte básica o media (no cuenta escuelas de lenguaje ni de adultos). Colegios con matrícula 2026 del Mineduc.'
     };
 
@@ -2202,7 +2208,8 @@
         allegados: r => `donde ${r} de los hogares vive como allegado en una vivienda de otro hogar`,
         sincontrato: r => `donde ${r} de los hogares arrienda sin contrato`,
         relave:  r => `que están ${r.replace(/^hasta /, 'a menos de ').replace(/ o más$/, ' o más')} del relave más cercano`,
-        colegio: r => `que están ${r.replace(/^hasta /, 'a menos de ')} del colegio o liceo más cercano`
+        colegio: r => `que están ${r.replace(/^hasta /, 'a menos de ')} del colegio o liceo más cercano`,
+        paradero: r => `que están ${r.replace(/^hasta /, 'a menos de ')} del paradero de bus más cercano`
       };
       const condicion = conRango && FRASES[v.clave] ? ' ' + FRASES[v.clave](rangoPalabras) : '';
       const perfil = conPerfil
@@ -2343,7 +2350,7 @@
       ['Población', ['per', 'dens', 'ninos', 'mayores', 'inm', 'pueblo', 'disc']],
       ['Educación y trabajo', ['esc', 'colegio', 'desoc', 'mineria']],
       ['Hogares y vivienda', ['hacin', 'irrec', 'deficit', 'allegados', 'sincontrato', 'jefa', 'sinint', 'agua']],
-      ['Transporte', ['tp', 'auto', 'dist']],
+      ['Transporte', ['tp', 'auto', 'dist', 'paradero']],
       ['Relaves mineros', ['relave']]
     ];
 
@@ -2452,7 +2459,8 @@
             <output id="out-hasta">${fmtVar(v.clave, valorRango(estado.rango[1]))}</output></div>
         </div>
         <div id="resumen-filtro" class="resumen-filtro" aria-live="polite"></div>
-        <p class="nota">${v.clave === 'relave' ? 'Escala fija de 0 a 2 km: más cerca de un relave, color más oscuro. Distancia desde el centro de la manzana al borde del relave más cercano.' : v.clave === 'colegio' ? 'Escala fija de 0 a 1,5 km: más lejos de un colegio, color más oscuro.' : `Escala entre el 2 % y el 98 % de las manzanas de ${NOMBRE_COMUNA[comunaActiva]}.`} En gris: sin dato o con menos de 20 personas (porcentajes poco confiables).${v.clave === 'dist' && comunaActiva === 'TA' ? ' Tierra Amarilla no tiene recorridos de bus en el Atlas.' : ''}${v.clave === 'pueblo' ? ' El INE oculta las cifras pequeñas por confidencialidad: esas manzanas quedan sin dato y el total puede estar subestimado.' : ''}${v.clave === 'jefa' || v.clave === 'sinint' ? ' Porcentaje sobre los hogares de la manzana.' : ''}${NOTAS_VARIABLE[v.clave] ? ' ' + NOTAS_VARIABLE[v.clave] : ''}</p>`;
+        <p class="nota">${v.clave === 'relave' ? 'Escala fija de 0 a 2 km: más cerca de un relave, color más oscuro. Distancia desde el centro de la manzana al borde del relave más cercano.' : v.clave === 'colegio' ? 'Escala fija de 0 a 1,5 km: más lejos de un colegio, color más oscuro.'
+          : v.clave === 'paradero' ? (comunaActiva === 'TA' ? 'Tierra Amarilla no tiene paraderos en los datos de la DTPR.' : 'Escala fija de 0 a 800 m: más lejos de un paradero, color más oscuro.') : `Escala entre el 2 % y el 98 % de las manzanas de ${NOMBRE_COMUNA[comunaActiva]}.`} En gris: sin dato o con menos de 20 personas (porcentajes poco confiables).${v.clave === 'dist' && comunaActiva === 'TA' ? ' Tierra Amarilla no tiene recorridos de bus en el Atlas.' : ''}${v.clave === 'pueblo' ? ' El INE oculta las cifras pequeñas por confidencialidad: esas manzanas quedan sin dato y el total puede estar subestimado.' : ''}${v.clave === 'jefa' || v.clave === 'sinint' ? ' Porcentaje sobre los hogares de la manzana.' : ''}${NOTAS_VARIABLE[v.clave] ? ' ' + NOTAS_VARIABLE[v.clave] : ''}</p>`;
 
       const d = document.getElementById('rango-desde'), h = document.getElementById('rango-hasta');
       const mover = () => {
@@ -2739,6 +2747,7 @@
         ['Hogares allegados', p.allegados == null ? '–' : fmt(p.allegados, 1) + ' %', null],
         ['Arriendo sin contrato', p.sincontrato == null ? '–' : fmt(p.sincontrato, 1) + ' %', null],
         ['Distancia al bus', fmtVar('dist', p.dist), fmtVar('dist', pr.dist)],
+        ...(p.paradero != null ? [['Distancia a un paradero', fmtVar('paradero', p.paradero), null]] : []),
         ['Relave más cercano', p.relave == null ? '–' : `${fmt(p.relave)} m${p.relave_id != null && relavePorId(p.relave_id)
           ? ' · ' + esc(nombreCorto(relavePorId(p.relave_id).properties.nombre)) : ''}`, null],
         ['Colegio más cercano', p.colegio == null ? '–' : `${fmt(p.colegio)} m${p.colegio_id != null && colegioPorId(p.colegio_id)
