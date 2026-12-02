@@ -586,7 +586,7 @@
       border-radius: 2px; box-shadow: 0 0 0 1px #fff, 0 1px 2px rgba(0, 0, 0, 0.3); pointer-events: none; }
     .franja-paradero i { flex: 1; }
     /* Tooltip del paradero (todo oscuro): las líneas que se detienen ahí, con su etiqueta de color */
-    .tb-cabecera small.tt-lineas { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; margin-top: 3px; white-space: normal; opacity: 1; color: rgba(255, 255, 255, 0.85); }
+    .tb-cabecera small.tt-lineas { display: flex; flex-wrap: nowrap; align-items: center; gap: 3px; margin-top: 3px; white-space: nowrap; opacity: 1; color: rgba(255, 255, 255, 0.85); }   /* todo en una fila: la tarjeta se ensancha */
     .tt-lineas .chip-linea { height: 17px; min-width: 26px; padding: 0 4px; font-size: 10.5px; border-radius: 4px; }
     .marcador-paradero:hover .icono-paradero { transform: scale(1.18); background: var(--oscuro); color: #fff; }
     /* Botón "Dónde estoy" (esquina superior derecha del mapa) */
@@ -731,6 +731,10 @@
     .hf-horas { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 11px; color: var(--texto-suave); }
     .hf-horas b { font-weight: 600; color: var(--texto); }
     .horario-fila.sin-servicio { opacity: 0.6; }
+    .hf-estado { color: #16a34a; font-weight: 600; }
+    /* En la ficha del paradero: filas con la misma barra del día, separadas por líneas finas */
+    .tarjeta .horario-fila.fila-paradero { grid-template-columns: 38px 1fr 12px; gap: 10px; align-items: center; margin: 0; padding: 7px 0; border-top: none; border-bottom: 1px solid var(--borde); }
+    .tarjeta .horario-fila.fila-paradero .hf-barras { margin: 5px 0 4px; }
     .punto-estado { width: 10px; height: 10px; border-radius: 50%; background: #cbd5e1; }
     .punto-estado.activo { background: #16a34a; box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.2); }
     .selector-modo-cob { display: flex; margin: 0 0 10px; border: 1px solid var(--borde); border-radius: 8px; overflow: hidden; }
@@ -1563,6 +1567,72 @@
       border: 5px solid transparent; border-top-color: var(--oscuro); }
     .tip.abajo::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: var(--oscuro); }
 
+
+    /* Cómo llegar: opciones como tarjetas con franja del viaje; detalle como línea de tiempo */
+    .opciones-viaje { gap: 8px; }
+    .opcion-viaje { padding: 10px 12px; border-radius: 12px; transition: border-color .15s, box-shadow .15s, background-color .15s; }
+    .opcion-viaje:hover { background: #fff; border-color: #cbd5e1; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); }
+    .opcion-viaje.activo { border-color: var(--oscuro); box-shadow: inset 0 0 0 1px var(--oscuro), 0 2px 10px rgba(0, 0, 0, 0.08); }
+    .opcion-viaje-lineas .chip-linea { height: 22px; min-width: 34px; border-radius: 6px; font-size: 11.5px; }
+    .ov-min { white-space: nowrap; font-size: 12px; color: var(--texto-suave); }
+    .ov-min b { font-size: 19px; font-weight: 800; color: var(--texto); letter-spacing: -0.02em; }
+    .ov-franja { display: flex; gap: 3px; height: 6px; margin: 9px 0 8px; }
+    .ov-franja i { min-width: 6px; border-radius: 3px; }
+    .ov-franja i.bus { background: var(--c); }
+    .ov-franja i.camina { background: repeating-linear-gradient(90deg, #cbd5e1 0 4px, transparent 4px 7px); }
+    .opcion-viaje-detalle { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 0; }
+    .ov-proximo { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 5px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--borde);
+      font-size: 12px; color: var(--texto); }
+    .ov-proximo.pronto, .ov-proximo.medio, .ov-proximo.lejos { display: block; }
+    .ov-prox-fila { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    /* Mini línea de tiempo del próximo bus */
+    .ov-plan { display: flex; align-items: center; gap: 3px; margin-top: 8px; font-size: 10.5px; font-weight: 600; }
+    .ov-plan > span { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 52px; height: 20px; border-radius: 5px; white-space: nowrap; }
+    .ov-plan i { font-size: 9.5px; }
+    .ov-plan-camina { color: var(--texto-suave); background: repeating-linear-gradient(90deg, #eef0f3 0 6px, #e2e5ea 6px 9px); }
+    .ov-plan-espera { background: #f3f4f6; color: var(--texto); }
+    .ov-proximo.pronto .ov-plan-espera { background: #dcfce7; color: #15803d; }
+    .ov-proximo.medio .ov-plan-espera { background: #fef3c7; color: #a16207; }
+    .ov-proximo.lejos .ov-plan-espera { background: #fee2e2; color: #b91c1c; }
+    .ov-plan .ov-plan-bus { flex: none; min-width: 0; width: 22px; height: 22px; border-radius: 50%; background: var(--c); color: #fff; }
+    .ov-consejo { display: flex; align-items: baseline; gap: 6px; line-height: 1.4; margin-top: 7px; font-size: 11.5px; color: var(--texto); }
+    .ov-consejo i { font-size: 11px; color: #ca8a04; }
+    .ov-consejo.justo i { color: #dc2626; }
+    .ov-prox-texto { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+    .ov-prox-titulo { display: flex; align-items: center; gap: 7px; font-weight: 600; }
+    /* Ícono del bus en el color de la línea, con el punto "en vivo" latiendo en la esquina */
+    .ov-prox-icono { position: relative; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--c); color: #fff; font-size: 11px; }
+    .ov-prox-icono .tr-vivo { position: absolute; top: -3px; right: -3px; }
+    .ov-prox-icono .tr-vivo::before { box-shadow: 0 0 0 2px #fff; }
+    .ov-prox-texto .ov-proximo-sub { padding-left: 29px; }   /* alineado con el texto, no con el ícono */
+    .ov-proximo-sub { color: var(--texto-suave); font-size: 11.5px; }
+    /* Minutos en una pastilla con el color del semáforo (verde < 10, ámbar hasta 20, rojo más) */
+    .ov-prox-min { flex: none; display: inline-flex; align-items: baseline; gap: 2px; padding: 4px 9px; border-radius: 8px; font-size: 16px; font-weight: 800; line-height: 1; }
+    .ov-prox-min small { font-size: 10.5px; font-weight: 600; }
+    .ov-proximo.pronto .ov-prox-min { background: #dcfce7; color: #15803d; }
+    .ov-proximo.medio .ov-prox-min { background: #fef3c7; color: #a16207; }
+    .ov-proximo.lejos .ov-prox-min { background: #fee2e2; color: #b91c1c; }
+    .ov-proximo.cargando, .ov-proximo.sin { color: var(--texto-suave); }
+    .ov-proximo.cargando i, .ov-proximo.sin i { font-size: 11px; margin-right: 2px; }
+    .ov-rapida { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 6px; background: var(--oscuro);
+      color: #fff; font-size: 10.5px; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; }
+    .ov-rapida i { font-size: 9.5px; color: #facc15; }
+    .opcion-viaje-detalle .insignia { margin-right: 0; }
+    .opcion-viaje-detalle i { margin-right: 2px; font-size: 11px; }
+
+    .viaje-detalle { padding: 12px 12px 4px; border-radius: 14px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06); }
+    .viaje-detalle .opcion-viaje-lineas .chip-linea { height: 22px; min-width: 34px; border-radius: 6px; }
+    .viaje-pasos li { gap: 12px; padding-bottom: 14px; font-size: 13px; }
+    .viaje-pasos li > i { width: 26px; height: 26px; font-size: 12px; font-style: normal; }
+    .viaje-pasos li:not(:last-child)::before { left: 12px; top: 28px; bottom: 0; border-left: 2px dotted #cbd5e1; }
+    .viaje-pasos .paso-bus > i { border: none; background: var(--c); color: #fff; box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 25%, #fff); }
+    .viaje-pasos .paso-bus:not(:last-child)::before { left: 11.5px; border-left: 3px solid var(--c); }
+    .viaje-pasos .paso-fin > i { border: none; background: #dc2626; color: #fff; font-weight: 700; font-size: 11.5px; }
+    .paso-linea { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .viaje-pasos .sub { margin-top: 2px; line-height: 1.45; }
+    .viaje-pasos .sub b { color: var(--texto); font-weight: 600; }
+    .viaje-pasos .frecuencia i { margin-right: 3px; font-size: 10.5px; }
+    .codigo-par { white-space: nowrap; }
     /* Pestañas Buscar lugar / Cómo llegar: la activa en oscuro, como los interruptores */
     .modo { transition: background-color .15s, color .15s; }
     .modo.activo { background: var(--oscuro); color: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2); }
@@ -1985,7 +2055,7 @@
         </button>
         <div class="seccion-cuerpo">
           <div class="campo-uv">
-            <i class="fa-solid fa-draw-polygon campo-uv-icono" aria-hidden="true"></i>
+            <i class="fa-solid fa-map campo-uv-icono" aria-hidden="true"></i>
             <select id="filtro-uv" class="selector selector-uv" aria-label="Filtrar las líneas por sector" onchange="filtrarPorUV(this.value); colapsarEnMovil()">
               <option value="">Todos los sectores</option>
             </select>
@@ -2010,7 +2080,7 @@
         </button>
         <div class="seccion-cuerpo">
           <label class="opcion interruptor-fila capa-fila">
-            <span class="capa-icono" style="--color-capa:#4a90c2"><i class="fa-solid fa-draw-polygon icono-capa" aria-hidden="true"></i></span>
+            <span class="capa-icono" style="--color-capa:#4a90c2"><i class="fa-solid fa-map icono-capa" aria-hidden="true"></i></span>
             <span class="capa-texto">Sectores</span>
             <input type="checkbox" class="check-capa" data-capa="Unidades Vecinales" onchange="toggleCapa('Unidades Vecinales', this.checked)">
             <span class="interruptor" aria-hidden="true"></span>
@@ -2786,6 +2856,10 @@
     map.getPane('pane_buses').style.zIndex = 600;
     map.getPane('pane_flechas').style.zIndex = 600;
     map.getPane('pane_tooltips').style.zIndex = 700;
+    // Fichas y tooltips de Leaflet siempre por encima de todo lo dibujado (el viaje, la búsqueda y los buses
+    // en vivo usan paneles de hasta 680, que tapaban el tooltip de los paraderos, de 650 por defecto)
+    map.getPane('popupPane').style.zIndex = 740;
+    map.getPane('tooltipPane').style.zIndex = 750;
 
     map.getPane('pane_flechas').style.pointerEvents = 'none';
     map.getPane('pane_tooltips').style.pointerEvents = 'none';
@@ -3722,7 +3796,7 @@
           <span><b>${nivel ? `<i class="tr-semaforo ${nivel}" aria-hidden="true"></i>` : ''}${escaparHTML(x.timeLabel || '–')}</b><small>${escaparHTML(sentido)}${destino ? ' → ' + escaparHTML(destino) : ''}
             · ${escaparHTML(x.distanceLabel || '')}</small>${x.licensePlate ? `<span class="tb-patente tb-patente-mini">${escaparHTML(x.licensePlate)}</span>` : ''}</span>
           <button class="tr-mapa ${activo ? 'activo' : ''}" data-ruta="${escaparHTML(x.route)}" data-sentido="${escaparHTML(x.direction)}" data-par="${escaparHTML(cod)}" data-patente="${escaparHTML(x.licensePlate || '')}"
-            title="Ver este bus en el mapa"><i class="fa-solid fa-location-arrow"></i> Mapa</button></div>`;
+            title="${x.licensePlate ? `Ver el bus ${escaparHTML(x.licensePlate)} en el mapa` : 'Ver este bus en el mapa'}"><i class="fa-solid fa-location-arrow"></i> Mapa</button></div>`;
       }).join('');
       // Reportes de usuarios en el paradero (la app los permite votar)
       const reportes = {};
@@ -4231,11 +4305,18 @@
 
     // Ficha de un paradero: líneas que pasan y su horario de hoy
     function htmlParadero(p) {
+      const ahora = new Date(), minAhora = ahora.getHours() * 60 + ahora.getMinutes();
+      const marcaAhora = minAhora >= EJE_INI && minAhora <= EJE_FIN ? `<i class="hf-ahora" style="left:${pctEje(minAhora)}%"></i>` : '';
       const filas = p.r.map(rs => {
         const [cod, sentido] = rs.split('|'), linea = lineaDeCodigo(cod), h = horarioHoy(linea, sentido);
         const L = horariosBuses.lineas[linea], destino = L && L.sentidos[sentido] ? L.sentidos[sentido].destino : '';
-        return `<div class="fila-paradero">${chipLineaParadero(linea, cod)}
-          <span>${escaparHTML(sentido)} → ${escaparHTML(destino)}<br><small>${h ? `Hoy ${h.inicio} – ${h.fin}` : 'Sin servicio hoy'}</small> ${estadoBus(h)}</span></div>`;
+        // Igual que "Horarios de hoy": barra del día (05–24 h) con la hora actual, horario y estado
+        const color = coloresLineas[linea] || '#666';
+        const barra = h ? (() => { const [izq, ancho] = tramoDia(h); return `<div class="hf-barras"><div class="hf-pista"><i class="hf-tramo ${sentido === 'Regreso' ? 'regreso' : ''}" style="left:${izq}%;width:${ancho}%;--c:${color}"></i></div>${marcaAhora}</div>`; })() : '';
+        return `<div class="horario-fila fila-paradero ${h ? '' : 'sin-servicio'}">${chipLineaParadero(linea, cod)}
+          <div class="hf-cuerpo"><div class="hf-destino">${escaparHTML(sentido)} → ${escaparHTML(destino)}</div>${barra}
+            <div class="hf-horas">${h ? `<span><b>Hoy</b> ${h.inicio}–${h.fin}</span>${h.activo ? '<span class="hf-estado">En servicio</span>' : '<span>Fuera de horario</span>'}` : 'Sin servicio hoy'}</div></div>
+          <span class="punto-estado ${h && h.activo ? 'activo' : ''}" title="${h && h.activo ? 'En servicio ahora' : 'Fuera de horario'}"></span></div>`;
       }).join('');
       return `<div class="tarjeta ficha-paradero">
         <div class="tb-cabecera" style="background:var(--oscuro)">
@@ -5309,29 +5390,42 @@
       ? `${Math.max(10, Math.round(m / 10) * 10)} m`
       : `${(m / 1000).toLocaleString('es-CL', { maximumFractionDigits: 1 })} km`;
     const fmtMin = min => `${Math.max(1, Math.round(min))} min`;
-    const chipLinea = l => `
-      <span class="chip chip-estatico" style="--color-linea:${coloresLineas[l] || '#666'}">
-        <span class="muestra-linea" style="background:${coloresLineas[l] || '#666'}"></span>${escaparHTML(l)}
-      </span>`;
+    const chipLinea = l => chipLineaParadero(l, 'L' + String(l).replace(/\D/g, ''));
+    // Tiempo grande: "11" y "min" más chico
+    const htmlMinutos = min => `<span class="ov-min"><b>${Math.max(1, Math.round(min))}</b> min</span>`;
+    // Franja del viaje: caminata (gris punteado) y bus (color de la línea), proporcional a los minutos de cada tramo
+    function franjaViaje(o) {
+      const partes = [];
+      o.tramos.forEach((t, i) => {
+        partes.push({ tipo: 'camina', min: o.caminatas[i] / VIAJE.CAMINA_M_MIN });
+        partes.push({ tipo: 'bus', min: (t.hasta - t.desde) / VIAJE.BUS_M_MIN, color: coloresLineas[t.r.linea] || '#666' });
+      });
+      partes.push({ tipo: 'camina', min: o.caminatas[o.caminatas.length - 1] / VIAJE.CAMINA_M_MIN });
+      return `<div class="ov-franja" aria-hidden="true">${partes.filter(p => p.min > 0.05).map(p =>
+        `<i class="${p.tipo}" style="flex:${p.min.toFixed(2)} 1 0${p.color ? `;--c:${p.color}` : ''}"></i>`).join('')}</div>`;
+    }
 
     function htmlPasos(o) {
+      const par = p => `<b>${escaparHTML(p.nombre)}</b> <span class="codigo-par">${escaparHTML(p.cod)}</span>`;
       const pasos = [];
       o.tramos.forEach((t, i) => {
-        const p = t.r.props;
+        const p = t.r.props, color = coloresLineas[t.r.linea] || '#666';
         pasos.push(`
-          <li><i class="fa-solid fa-person-walking"></i>
-            <span>Camina ${fmtMetros(o.caminatas[i])} ${t.subida ? `hasta el paradero <b>${escaparHTML(t.subida.nombre)}</b> <span class="codigo-par">${escaparHTML(t.subida.cod)}</span>` : i === 0 ? 'hasta el recorrido' : 'para el transbordo'}</span>
+          <li class="paso-camina"><i class="fa-solid fa-person-walking"></i>
+            <span><b>Camina ${fmtMetros(o.caminatas[i])}</b>
+              <span class="sub">${t.subida ? `hasta el paradero ${par(t.subida)}` : i === 0 ? 'hasta el recorrido' : 'para el transbordo'}</span></span>
           </li>
-          <li><i class="fa-solid fa-bus" style="color:${coloresLineas[t.r.linea] || '#666'}"></i>
-            <span>Toma la <b>${escaparHTML(t.r.linea)}</b> ${p.a ? `hacia <b>${escaparHTML(p.a)}</b>` : ''}
-            y viaja ${fmtMetros(t.hasta - t.desde)}${t.bajada ? `; bájate en <b>${escaparHTML(t.bajada.nombre)}</b> <span class="codigo-par">${escaparHTML(t.bajada.cod)}</span>` : ''}
-            ${p.frecuencia ? `<span class="sub">Frecuencia: ${escaparHTML(p.frecuencia)}</span>` : ''}</span>
+          <li class="paso-bus" style="--c:${color}"><i class="fa-solid fa-bus"></i>
+            <span><span class="paso-linea">${chipLinea(t.r.linea)} ${p.a ? `hacia <b>${escaparHTML(p.a)}</b>` : `<b>${escaparHTML(t.r.linea)}</b>`}</span>
+              <span class="sub">Viaja ${fmtMetros(t.hasta - t.desde)}${t.bajada ? ` y bájate en ${par(t.bajada)}` : ''}</span>
+              ${p.frecuencia ? `<span class="sub frecuencia"><i class="fa-regular fa-clock"></i> ${escaparHTML(p.frecuencia)}</span>` : ''}</span>
           </li>`);
       });
       pasos.push(`
-        <li><i class="fa-solid fa-person-walking"></i>
-          Camina ${fmtMetros(o.caminatas[o.caminatas.length - 1])} hasta el destino
-        </li>`);
+        <li class="paso-camina"><i class="fa-solid fa-person-walking"></i>
+          <span><b>Camina ${fmtMetros(o.caminatas[o.caminatas.length - 1])}</b><span class="sub">hasta el destino</span></span>
+        </li>
+        <li class="paso-fin"><i>B</i><span><b>Llegada</b></span></li>`);
       return `<ol class="viaje-pasos">${pasos.join('')}</ol>`;
     }
 
@@ -5587,15 +5681,17 @@
           <div class="opcion-viaje-cabecera">
             <div class="opcion-viaje-lineas">
               ${o.tramos.map(t => chipLinea(t.r.linea)).join('<i class="fa-solid fa-chevron-right separador"></i>')}
+              ${i === 0 && opciones.length > 1 ? '<span class="ov-rapida"><i class="fa-solid fa-bolt"></i> Más rápida</span>' : ''}
             </div>
-            <span class="opcion-viaje-tiempo">≈ ${fmtMin(o.minutos)}</span>
+            ${htmlMinutos(o.minutos)}
           </div>
+          ${franjaViaje(o)}
           <div class="opcion-viaje-detalle">
-            ${i === 0 && opciones.length > 1 ? '<span class="insignia">Más rápida</span>' : ''}
-            ${o.tramos.length === 1 ? 'Directo' : '1 transbordo'} ·
-            <i class="fa-solid fa-person-walking"></i> ${fmtMetros(o.metrosCamina)} ·
-            <i class="fa-solid fa-bus"></i> ${fmtMetros(o.metrosBus)}
+            <span>${o.tramos.length === 1 ? 'Directo' : '1 transbordo'}</span>
+            <span><i class="fa-solid fa-person-walking"></i> ${fmtMetros(o.metrosCamina)}</span>
+            <span><i class="fa-solid fa-bus"></i> ${fmtMetros(o.metrosBus)}</span>
           </div>
+          ${o.tramos[0].subida ? `<div class="ov-proximo cargando" data-i="${i}"><i class="fa-solid fa-circle-notch fa-spin"></i> Buscando el próximo bus…</div>` : ''}
         </button>
       `).join('');
 
@@ -5634,7 +5730,67 @@
             : 'Caminata estimada en línea recta (no se pudo calcular por calles). Bus a 18 km/h, sin contar la espera.'}</p>
       `;
       resultadosViaje.hidden = false;
+      cargarProximosViaje();
     }
+
+    // ----- Próximo bus de cada opción: tiempo real del paradero donde se sube -----
+    // Se muestra el primer bus que se alcanza a tomar llegando caminando (los que pasan antes se saltan).
+    const cacheParadaViaje = new Map();          // código de paradero → { t, d } (30 s, como el Worker)
+    async function prediccionesParada(cod) {
+      const c = cacheParadaViaje.get(cod);
+      if (c && Date.now() - c.t < REFRESCO_MS) return c.d;
+      const d = await consultarTR(`/parada?codigo=${encodeURIComponent(cod)}`);
+      cacheParadaViaje.set(cod, { t: Date.now(), d });
+      return d;
+    }
+    function cargarProximosViaje() {
+      const opciones = viaje.opciones;
+      opciones.forEach((o, i) => {
+        const t = o.tramos[0];
+        if (!t.subida) return;
+        const ruta = 'L' + t.r.linea.replace(/\D/g, '');
+        const sc = sentidoOficial(t.r.linea, t.r.props.direccion) === 'Regreso' ? 'R' : 'I';
+        const caminar = o.caminatas[0] / VIAJE.CAMINA_M_MIN;
+        const pintar = (html, clase = '') => {
+          if (viaje.opciones !== opciones) return;               // ya hay otra búsqueda
+          const el = resultadosViaje.querySelector(`.ov-proximo[data-i="${i}"]`);
+          if (el) { el.className = 'ov-proximo ' + clase; el.innerHTML = html; }
+        };
+        prediccionesParada(t.subida.cod).then(d => {
+          const ahora = Date.now();
+          // La DTPR no siempre es coherente con el sentido: hay paraderos de la L9 Ida (sobre todo donde ida y
+          // regreso comparten calles, cerca de los terminales) cuyo tiempo real solo informa buses "R".
+          // Primero se buscan los del sentido del viaje; si no hay ninguno, los de la línea en cualquier sentido,
+          // que es lo mismo que muestra la ficha del paradero.
+          const deLinea = (d.predictions || []).filter(x => x.route === ruta && x.epochTime);
+          const delSentido = deLinea.filter(x => x.direction === sc);
+          const mios = delSentido.length ? delSentido : deLinea;
+          const minutos = mios.map(x => (x.epochTime * 1000 - ahora) / 60000).sort((a, b) => a - b);
+          const alcanza = minutos.find(m => m >= caminar - 0.5);
+          if (alcanza == null) return pintar('<i class="fa-regular fa-clock"></i> Sin buses en camino ahora', 'sin');
+          const m = Math.max(0, Math.round(alcanza)), nivel = m < 10 ? 'pronto' : m <= 20 ? 'medio' : 'lejos';
+          const espera = Math.max(0, Math.round(alcanza - caminar)), aPie = Math.max(1, Math.round(caminar));
+          const hora = new Date(ahora + alcanza * 60000).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+          const color = coloresLineas[t.r.linea] || '#666';
+          // Mini línea de tiempo: caminata → espera en el paradero → llega el bus (largos proporcionales a los minutos)
+          const linea = `<div class="ov-plan" aria-hidden="true">
+              <span class="ov-plan-camina" style="flex:${aPie} 1 0"><i class="fa-solid fa-person-walking"></i>${aPie} min</span>
+              ${espera >= 1 ? `<span class="ov-plan-espera" style="flex:${espera} 1 0"><i class="fa-regular fa-clock"></i>${espera} min</span>` : ''}
+              <span class="ov-plan-bus" style="--c:${color}"><i class="fa-solid fa-bus"></i></span></div>`;
+          // Si sobra tiempo, la recomendación más útil: cuándo salir para no esperar en el paradero
+          const consejo = espera >= 3 ? `<div class="ov-consejo"><i class="fa-solid fa-lightbulb"></i><span>Puede salir en <b>${espera} min</b> y llegar justo al bus</span></div>`
+            : espera < 1 ? '<div class="ov-consejo justo"><i class="fa-solid fa-person-running"></i><span>Va justo: salga ahora</span></div>' : '';
+          pintar(`<div class="ov-prox-fila"><div class="ov-prox-texto"><span class="ov-prox-titulo"><span class="ov-prox-icono" style="--c:${color}"><i class="fa-solid fa-bus"></i><span class="tr-vivo"></span></span>Próximo bus</span>
+                <span class="ov-proximo-sub">Pasa por el paradero a las ${hora}</span></div>
+              <span class="ov-prox-min">${m < 1 ? '&lt;1' : m}<small>min</small></span></div>
+            ${linea}${consejo}`, nivel);
+        }).catch(() => pintar('<i class="fa-solid fa-signal"></i> Tiempo real no disponible', 'sin'));
+      });
+    }
+    // Mientras se ven las opciones, el próximo bus se actualiza cada 30 s
+    setInterval(() => {
+      if (modoActual === 'viaje' && viaje.opciones.length && !resultadosViaje.hidden) cargarProximosViaje();
+    }, REFRESCO_MS);
 
     // ----- Dibujo en el mapa -----
     function iconoPin(letra) {
@@ -5864,13 +6020,13 @@
     crearAutocompletar(
       document.getElementById('viaje-origen'),
       document.getElementById('viaje-origen-lista'),
-      r => { viaje.origen = r; calcularViaje(); },
+      r => { if (eligiendo === 'origen') cancelarEleccion(); viaje.origen = r; calcularViaje(); },
       () => { if (viaje.origen) { viaje.origen = null; calcularViaje(); } }
     );
     crearAutocompletar(
       document.getElementById('viaje-destino'),
       document.getElementById('viaje-destino-lista'),
-      r => { viaje.destino = r; calcularViaje(); },
+      r => { if (eligiendo === 'destino') cancelarEleccion(); viaje.destino = r; calcularViaje(); },
       () => { if (viaje.destino) { viaje.destino = null; calcularViaje(); } }
     );
 
@@ -5966,6 +6122,7 @@
 
     // ----- Usar mi ubicación como origen -----
     function usarMiUbicacion() {
+      cancelarEleccion();                          // si estaba eligiendo un punto en el mapa, se deja de elegir
       const input = document.getElementById('viaje-origen');
       if (!navigator.geolocation) {
         resultadosViaje.innerHTML = '<p class="nota" style="margin:0">Su navegador no permite obtener la ubicación.</p>';
@@ -6014,7 +6171,7 @@
       tip.setAttribute('role', 'tooltip');
       tip.hidden = true;
       document.body.appendChild(tip);
-      const ZONAS = '#panel [title], .leaflet-control-container [title], .aviso-vivo [title]';
+      const ZONAS = '#panel [title], .leaflet-control-container [title], .aviso-vivo [title], .leaflet-popup [title]';
       let actual = null, demora = null;
 
       function mostrar(el) {
