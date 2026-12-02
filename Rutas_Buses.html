@@ -581,6 +581,8 @@
     .control-yo { display: grid; place-items: center; width: 42px; height: 42px; border: none; border-radius: 10px; background: #fff;
       box-shadow: 0 2px 10px rgba(0,0,0,0.2); color: #1f2937; font-size: 17px; cursor: pointer; }
     .control-yo:hover { color: var(--acento); }
+    .leaflet-top.leaflet-right > .leaflet-control { transition: opacity .2s; }
+    .leaflet-top.leaflet-right > .control-tapado { opacity: 0; pointer-events: none; }
     .control-yo.activo { color: #fff; background: var(--acento); }
     .control-yo.buscando i { animation: girar-yo 1s linear infinite; }
     @keyframes girar-yo { to { transform: rotate(360deg); } }
@@ -654,8 +656,35 @@
     .bus-vivo.elegido::before { content: ''; position: absolute; inset: -6px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--c) 35%, transparent) 0 55%, transparent 72%); pointer-events: none; }
     .bus-vivo.elegido::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 3px solid var(--c); animation: pulso-bus 1.4s ease-out 4; opacity: 0; pointer-events: none; }
     @keyframes pulso-bus { from { transform: scale(0.7); opacity: 0.9; } to { transform: scale(1.7); opacity: 0; } }
-    .control-vivo { padding: 8px 10px; border-radius: 10px; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.18); font: 12.5px system-ui, sans-serif; display: flex; align-items: center; gap: 8px; }
-    .control-vivo button { border: none; background: none; font-size: 15px; color: var(--texto-suave); cursor: pointer; }
+    /* Créditos del mapa plegados: un círculo "i"; al tocarlo se despliegan */
+    .leaflet-control-attribution.atrib-compacta { cursor: pointer; }
+    .leaflet-control-attribution.atrib-compacta:not(.abierta) { position: relative; width: 24px; height: 24px; padding: 0; margin: 0 6px 6px 0; overflow: hidden;
+      border-radius: 50%; font-size: 0; background: rgba(255,255,255,0.9); box-shadow: 0 1px 4px rgba(0,0,0,0.2); }
+    .leaflet-control-attribution.atrib-compacta:not(.abierta) > * { display: none; }
+    .leaflet-control-attribution.atrib-compacta:not(.abierta)::before { content: "i"; position: absolute; inset: 0; display: grid; place-items: center;
+      font: italic 700 14px Georgia, serif; color: #374151; }
+    .leaflet-control-attribution.atrib-compacta.abierta { margin: 0 6px 6px 0; border-radius: 8px; }
+    /* Tarjeta de buses en ruta: abajo al centro del área libre del mapa (en celular, encima del panel) */
+    .aviso-vivo { position: absolute; z-index: 1000; bottom: 28px; left: 50%; transform: translateX(-50%); width: max-content; max-width: min(460px, calc(100% - 24px));
+      display: flex; align-items: center; gap: 10px; padding: 9px 9px 9px 12px; border-radius: 14px; border-left: 6px solid var(--c, #1f2937);
+      background: #fff; box-shadow: 0 6px 22px rgba(0,0,0,0.22); font: 13px system-ui, sans-serif; animation: aviso-entra .25s ease-out; }
+    .aviso-vivo[hidden] { display: none; }
+    body:not(.panel-oculto) .aviso-vivo { left: calc(50% + 151px); max-width: min(460px, calc(100% - 340px)); }   /* junto al panel lateral */
+    .av-chips { display: flex; flex-wrap: wrap; gap: 4px; flex: none; max-width: 45%; }
+    .av-chips .chip-linea { white-space: nowrap; }
+    .av-texto { flex: 1; min-width: 0; }
+    .av-texto b { display: block; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .av-texto small { display: block; margin-top: 2px; color: var(--texto-suave); font-size: 11.5px; line-height: 1.45; }
+    .av-texto small .tr-vivo { margin-right: 5px; vertical-align: 1px; }   /* el punto verde, pegado al texto */
+    .av-reloj { font-variant-numeric: tabular-nums; }
+    .av-cerrar { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border: none; border-radius: 50%; background: #f3f4f6; color: var(--texto-suave); font-size: 15px; cursor: pointer; }
+    .av-cerrar:hover { background: #e5e7eb; color: var(--texto); }
+    @keyframes aviso-entra { from { opacity: 0; transform: translate(-50%, 10px); } }
+    @media (max-width: 768px) {
+      .aviso-vivo, body:not(.panel-oculto) .aviso-vivo { left: 10px; right: 10px; transform: none; width: auto; max-width: none;
+        bottom: calc(var(--alto-mini, 150px) + 38px); animation-name: aviso-entra-movil; }   /* 38: sobre el botón de créditos */
+    }
+    @keyframes aviso-entra-movil { from { opacity: 0; transform: translateY(10px); } }
     .codigo-par { display: inline-block; margin-left: 2px; padding: 0 5px; border: 1px solid var(--borde); border-radius: 4px; font-size: 10.5px; font-weight: 600; color: var(--texto-suave); white-space: nowrap; vertical-align: 1px; }
     .estado-bus { display: inline-block; margin-left: 4px; padding: 1px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 600; vertical-align: 1px; }
     .estado-bus.activo { background: #dcfce7; color: #166534; }
@@ -1530,6 +1559,17 @@
         background: #d1d5db;
       }
 
+      /* Escondido: solo asoma la agarradera (más alta, para tocarla o deslizarla con facilidad) */
+      body.panel-escondido .panel-agarre {
+        height: 26px;
+        padding-top: 11px;
+      }
+
+      body.panel-escondido .panel-agarre::before {
+        width: 48px;
+        background: #9ca3af;
+      }
+
       .panel-header {
         top: 15px; /* debajo de la agarradera, que también queda fija */
         padding: 6px 12px 10px 16px;
@@ -1888,6 +1928,20 @@
 
     // Crear mapa
     const map = L.map('map', { doubleClickZoom: false}).setView([-27.3708, -70.3203], 14);
+    // Créditos del mapa plegados en un botón "i" (la licencia de OpenStreetMap pide que estén a mano, no ocultos del todo).
+    // La clase va en el contenedor porque Leaflet reescribe su contenido al sumar créditos.
+    (() => {
+      const atrib = map.attributionControl.getContainer();
+      let cierre = null;
+      atrib.classList.add('atrib-compacta');
+      atrib.title = 'Créditos del mapa';
+      atrib.addEventListener('click', e => {
+        if (e.target.closest('a')) return;                 // los enlaces funcionan con los créditos abiertos
+        atrib.classList.toggle('abierta');
+        clearTimeout(cierre);
+        if (atrib.classList.contains('abierta')) cierre = setTimeout(() => atrib.classList.remove('abierta'), 8000);
+      });
+    })();
     // Cancelar animaciones en curso al hacer zoom
     map.on('zoomstart', function() {
 
@@ -2996,6 +3050,7 @@
     // Abrir / cerrar el panel completo
     function togglePanel(abrir) {
       document.body.classList.toggle('panel-oculto', !abrir);
+      if (abrir) escondePanel(false);
       // Al minimizar, volver arriba para que se vea el título y el buscador
       if (!abrir) document.getElementById('panel').scrollTop = 0;
     }
@@ -3021,10 +3076,19 @@
 
     // Altura visible del panel minimizado = agarradera + título + buscador
     const elPanel = document.getElementById('panel');
+    // Escondido (solo celular): del panel queda únicamente la agarradera, el mapa ocupa casi toda la pantalla
+    const ALTO_ESCONDIDO = 26;
+    function escondePanel(esconder) {
+      if (document.body.classList.contains('panel-escondido') === esconder) return;
+      document.body.classList.toggle('panel-escondido', esconder);
+      if (esconder) document.body.classList.add('panel-oculto');
+      actualizarAltoMini();
+    }
     function actualizarAltoMini() {
-      const alto = ['.panel-agarre', '.panel-header', '.buscador']
-        .map(sel => elPanel.querySelector(sel).offsetHeight)
-        .reduce((a, b) => a + b, 0);
+      const alto = document.body.classList.contains('panel-escondido') ? ALTO_ESCONDIDO
+        : ['.panel-agarre', '.panel-header', '.buscador']
+          .map(sel => elPanel.querySelector(sel).offsetHeight)
+          .reduce((a, b) => a + b, 0);
       document.documentElement.style.setProperty('--alto-mini', alto + 'px');
     }
     new ResizeObserver(actualizarAltoMini)
@@ -3038,7 +3102,9 @@
       let yInicio = null;
 
       el.addEventListener('click', () => {
-        if (esMovil()) togglePanel(document.body.classList.contains('panel-oculto'));
+        if (!esMovil()) return;
+        if (document.body.classList.contains('panel-escondido')) escondePanel(false);   // escondido → minimizado
+        else togglePanel(document.body.classList.contains('panel-oculto'));
       });
       el.addEventListener('touchstart', e => { yInicio = e.touches[0].clientY; }, { passive: true });
       el.addEventListener('touchend', e => {
@@ -3047,7 +3113,10 @@
         yInicio = null;
         if (Math.abs(dy) < 30) return; // fue un toque: lo maneja 'click'
         e.preventDefault();             // evita el 'click' después del deslizamiento
-        togglePanel(dy < 0);
+        // Tres alturas: abierto ↔ minimizado ↔ escondido (un paso por deslizamiento)
+        const cls = document.body.classList;
+        if (dy < 0) { if (cls.contains('panel-escondido')) escondePanel(false); else togglePanel(true); }
+        else { if (cls.contains('panel-oculto')) escondePanel(true); else togglePanel(false); }
       });
     });
 
@@ -3382,6 +3451,7 @@
       limitarAltoTarjeta(popup);
       if (popup._updateLayout) popup._updateLayout();
       if (popup._updatePosition) popup._updatePosition();
+      revisarSolapeControles();                    // la ficha cambió de tamaño
     }
     // Márgenes libres del mapa: el panel lateral (escritorio) o la barra inferior (celular) no deben tapar la tarjeta
     function margenesMapa() {
@@ -3468,18 +3538,50 @@
     function detenerTiempoReal() { clearInterval(temporizadorTR); temporizadorTR = null; }
 
     // Buses en ruta de una línea y sentido, con su rumbo; se actualizan cada 30 s hasta cerrarlos
-    const controlVivo = L.control({ position: 'topright' });
-    controlVivo.onAdd = () => {
-      const div = L.DomUtil.create('div', 'control-vivo');
-      L.DomEvent.disableClickPropagation(div);
-      return div;
-    };
-    function pintarControlVivo(texto) {
-      if (!controlVivo._map) controlVivo.addTo(map);
-      const div = controlVivo.getContainer();
-      div.innerHTML = `<span class="tr-vivo"></span><span>${texto}</span><button title="Dejar de mostrar" aria-label="Dejar de mostrar los buses en vivo">✕</button>`;
-      div.querySelector('button').onclick = ocultarBusesEnRuta;
+    // Aviso de buses en ruta: tarjeta abajo al centro (en celular, justo encima del panel), con el color de la línea
+    const avisoVivo = L.DomUtil.create('div', 'aviso-vivo', map.getContainer());
+    avisoVivo.hidden = true;
+    L.DomEvent.disableClickPropagation(avisoVivo);
+    L.DomEvent.disableScrollPropagation(avisoVivo);
+    const avisoVisible = () => !avisoVivo.hidden;
+    let relojAviso = null;
+    function quitarAviso() { avisoVivo.hidden = true; clearInterval(relojAviso); }
+    // chips: etiquetas de línea · titulo / detalle: HTML ya escapado · conReloj: cuenta regresiva a la próxima actualización
+    function pintarAviso({ color = '#1f2937', chips = '', titulo = '', detalle = '', conReloj = false, alCerrar = () => ocultarBusesEnRuta() }) {
+      avisoVivo.hidden = false;
+      avisoVivo.style.setProperty('--c', color);
+      avisoVivo.innerHTML = `${chips ? `<div class="av-chips">${chips}</div>` : ''}
+        <div class="av-texto"><b>${titulo}</b><small>${conReloj ? '<span class="tr-vivo"></span>' : ''}<span>${detalle}</span>${conReloj ? '<span class="av-reloj"></span>' : ''}</small></div>
+        <button class="av-cerrar" title="Dejar de mostrar" aria-label="Dejar de mostrar los buses en vivo"><i class="fa-solid fa-xmark"></i></button>`;
+      avisoVivo.querySelector('.av-cerrar').onclick = () => alCerrar();
+      clearInterval(relojAviso);
+      if (conReloj) {
+        const desde = Date.now(), el = avisoVivo.querySelector('.av-reloj');
+        const tic = () => {
+          const s = Math.max(0, Math.ceil((REFRESCO_MS - (Date.now() - desde)) / 1000));
+          el.textContent = s ? ` · se actualiza en ${s} s` : ' · actualizando…';
+        };
+        tic();
+        relojAviso = setInterval(tic, 1000);
+      }
     }
+    // Las tarjetas y fichas del mapa quedan por debajo de los controles de la esquina (Leaflet pone los controles
+    // encima de todo). Si una tarjeta abierta queda bajo un control, el control se aparta hasta que deje de tocarla.
+    function revisarSolapeControles() {
+      const esquina = map.getContainer().querySelector('.leaflet-top.leaflet-right');
+      if (!esquina) return;
+      const tarjetas = [...map.getContainer().querySelectorAll('.leaflet-popup, .leaflet-tooltip')].map(el => el.getBoundingClientRect());
+      [...esquina.children].forEach(c => {
+        c.classList.remove('control-tapado');                // medir en su lugar normal
+        const r = c.getBoundingClientRect();
+        const toca = tarjetas.some(t => t.width && t.left < r.right && t.right > r.left && t.top < r.bottom && t.bottom > r.top);
+        c.classList.toggle('control-tapado', toca);
+      });
+    }
+    let solapePendiente = 0;
+    const programarSolape = () => { cancelAnimationFrame(solapePendiente); solapePendiente = requestAnimationFrame(revisarSolapeControles); };
+    map.on('popupopen popupclose tooltipopen tooltipclose move zoomend resize', programarSolape);
+    map.on('popupopen tooltipopen', () => setTimeout(programarSolape, 350));   // tras acomodarse la tarjeta
     // Tarjeta de un bus en vivo: línea y sentido con su color, destino, patente y frescura de la posición
     function htmlTarjetaBus(m, linea, sentidoCod, color) {
       const sentido = NOMBRE_SENTIDO[sentidoCod] || sentidoCod;
@@ -3717,7 +3819,7 @@
       turnoFiltro++;
       capaBusesFiltro.clearLayers();
       if (!nuevas.length) {
-        if (!busesSeleccion && controlVivo._map) controlVivo.remove();
+        if (!busesSeleccion && avisoVisible()) quitarAviso();
         if (visibles.length > MAX_LINEAS_VIVO && visibles.length < total)
           avisoFiltroVivo(`Para ver los buses en vivo, filtre hasta ${MAX_LINEAS_VIVO} líneas.`);
         return;
@@ -3727,8 +3829,8 @@
       temporizadorFiltro = setInterval(pintarBusesFiltro, REFRESCO_MS);
     }
     function avisoFiltroVivo(texto) {
-      pintarControlVivo(texto);
-      setTimeout(() => { if (!lineasFiltroVivo.length && !busesSeleccion && controlVivo._map) controlVivo.remove(); }, 6000);
+      pintarAviso({ titulo: 'Buses en vivo', detalle: escaparHTML(texto), alCerrar: quitarAviso });
+      setTimeout(() => { if (!lineasFiltroVivo.length && !busesSeleccion && avisoVisible()) quitarAviso(); }, 6000);
     }
     async function pintarBusesFiltro() {
       const turno = ++turnoFiltro, lineas = lineasFiltroVivo.slice();
@@ -3747,14 +3849,18 @@
       });
       const elegidoFiltro = actualizarBusesCapa(capaBusesFiltro, items);
       if (patenteElegida) dibujarTramo(elegidoFiltro, null);
-      const partes = lineas.map(l => `<b>${codigoLinea(l)}</b> ${conteo[codigoLinea(l)] || 0}`);
-      pintarControlVivo(resultados.length && fallas === resultados.length ? 'No se pudo consultar el tiempo real en este momento.'
-        : `Buses en ruta · ${partes.join(' · ')} · ${horaCorta(new Date())}`);
-      const btn = controlVivo.getContainer().querySelector('button');
-      if (btn) btn.onclick = () => {           // la ✕ vuelve a mostrar todas las líneas
-        const m = document.querySelector('input[onchange="toggleTodasLineas(this)"]');
-        if (m) { m.checked = true; toggleTodasLineas(m); }
-      };
+      const sinDatos = resultados.length && fallas === resultados.length, total = items.length;
+      pintarAviso({
+        color: lineas.length === 1 ? coloresLineas[lineas[0]] || '#1f2937' : '#1f2937',
+        chips: lineas.map(l => chipLineaParadero(l, `${codigoLinea(l)} · ${conteo[codigoLinea(l)] || 0}`)).join(''),
+        titulo: sinDatos ? 'Sin tiempo real por ahora' : (lineas.length === 1 ? escaparHTML(lineas[0]) + ' en vivo' : 'Líneas filtradas en vivo'),
+        detalle: sinDatos ? 'No se pudo consultar; se reintentará.' : `${total} ${total === 1 ? 'bus en ruta' : 'buses en ruta'}, en ambos sentidos`,
+        conReloj: !sinDatos,
+        alCerrar: () => {                        // la ✕ vuelve a mostrar todas las líneas
+          const m = document.querySelector('input[onchange="toggleTodasLineas(this)"]');
+          if (m) { m.checked = true; toggleTodasLineas(m); }
+        }
+      });
     }
 
     async function pintarBusesEnRuta() {
@@ -3762,7 +3868,13 @@
       if (!sel) return;
       let d;
       try { d = await consultarTR(`/linea?ruta=${sel.ruta}&sentido=${sel.sentido}&paradero=${encodeURIComponent(sel.paradero)}`); }
-      catch (e) { pintarControlVivo(`${escaparHTML(sel.ruta)}: no se pudo actualizar`); return; }
+      catch (e) {
+        if (sel !== busesSeleccion) return;
+        const l = lineaDeCodigo(sel.ruta);
+        pintarAviso({ color: coloresLineas[l] || '#666', chips: chipLineaParadero(l, escaparHTML(sel.ruta)),
+          titulo: 'Sin tiempo real por ahora', detalle: 'No se pudo actualizar; se reintentará.' });
+        return;
+      }
       if (sel !== busesSeleccion) return;
       const linea = lineaDeCodigo(sel.ruta), color = coloresLineas[linea] || '#666';
       const elegido = actualizarBusesCapa(capaBusesVivo, (d.machines || []).map(m => ({ m, linea, sc: sel.sentido })));
@@ -3781,10 +3893,17 @@
         const movil = esMovil();
         const altoMini = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--alto-mini')) || 150;
         map.fitBounds(pts, { paddingTopLeft: [!movil && !document.body.classList.contains('panel-oculto') ? 340 : 50, 80],
-          paddingBottomRight: [50, movil ? altoMini + 50 : 60], maxZoom: 16 });
+          paddingBottomRight: [50, movil ? altoMini + 130 : 110], maxZoom: 16 });   // + la tarjeta de buses en ruta
         if (elegido) setTimeout(() => { if (busesSeleccion === sel && capaBusesVivo.hasLayer(elegido)) elegido.openTooltip(); }, 700);
       }
-      pintarControlVivo(`<b>${escaparHTML(sel.ruta)} ${escaparHTML(NOMBRE_SENTIDO[sel.sentido] || '')}</b> · ${n} ${n === 1 ? 'bus en ruta' : 'buses en ruta'} · ${horaCorta(new Date())}`);
+      // Tarjeta: hacia dónde va la línea, cuántos buses vienen y el paradero consultado
+      const sentidoTxt = NOMBRE_SENTIDO[sel.sentido] || sel.sentido;
+      const L_ = horariosBuses && horariosBuses.lineas[linea], destino = L_ && L_.sentidos[sentidoTxt] ? L_.sentidos[sentidoTxt].destino : '';
+      const parada = marcadoresParaderos.find(m => m.feature.properties.c === sel.paradero);
+      pintarAviso({ color, chips: chipLineaParadero(linea, escaparHTML(sel.ruta)),
+        titulo: destino ? `Hacia ${escaparHTML(destino)}` : `${escaparHTML(linea)} · ${escaparHTML(sentidoTxt)}`,
+        detalle: `${n} ${n === 1 ? 'bus en ruta' : 'buses en ruta'}${parada ? ` · paradero ${escaparHTML(parada.feature.properties.n)}` : ''}`,
+        conReloj: true });
     }
     function mostrarBusesEnRuta(ruta, sentido, paradero, patente = null) {
       clearInterval(temporizadorFiltro); capaBusesFiltro.clearLayers(); lineasFiltroVivo = []; turnoFiltro++;
@@ -3804,7 +3923,7 @@
       dibujarTramo(null);
       clearInterval(temporizadorBuses);
       capaBusesVivo.clearLayers();
-      if (!desdeFiltro && controlVivo._map && !lineasFiltroVivo.length) controlVivo.remove();
+      if (!desdeFiltro && avisoVisible() && !lineasFiltroVivo.length) quitarAviso();
       if (habia) quitarDestacado();
       document.querySelectorAll('.tr-mapa.activo').forEach(b => b.classList.remove('activo'));
     }
