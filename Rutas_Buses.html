@@ -584,7 +584,7 @@
     .control-yo.activo { color: #fff; background: var(--acento); }
     .control-yo.buscando i { animation: girar-yo 1s linear infinite; }
     @keyframes girar-yo { to { transform: rotate(360deg); } }
-    .punto-yo { width: 18px; height: 18px; border: 3px solid #fff; border-radius: 50%; background: #2563eb; box-shadow: 0 0 0 0 rgba(37,99,235,0.5), 0 1px 4px rgba(0,0,0,0.4); animation: pulso-yo 2s ease-out infinite; }
+    .punto-yo { box-sizing: border-box; width: 18px; height: 18px; border: 3px solid #fff; border-radius: 50%; background: #2563eb; box-shadow: 0 0 0 0 rgba(37,99,235,0.5), 0 1px 4px rgba(0,0,0,0.4); animation: pulso-yo 2s ease-out infinite; }
     @keyframes pulso-yo { 0% { box-shadow: 0 0 0 0 rgba(37,99,235,0.5), 0 1px 4px rgba(0,0,0,0.4); } 70%, 100% { box-shadow: 0 0 0 14px rgba(37,99,235,0), 0 1px 4px rgba(0,0,0,0.4); } }
     .aviso-yo-mapa { max-width: 230px; padding: 8px 10px; border-radius: 10px; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.2); font: 12.5px system-ui, sans-serif; color: var(--texto); }
 
@@ -3432,9 +3432,9 @@
         const linea = lineaDeCodigo(x.route), sentido = NOMBRE_SENTIDO[x.direction] || x.direction;
         const L_ = horariosBuses && horariosBuses.lineas[linea], destino = L_ && L_.sentidos[sentido] ? L_.sentidos[sentido].destino : '';
         const activo = busesSeleccion && busesSeleccion.ruta === x.route && busesSeleccion.sentido === x.direction;
-        // Semáforo de llegada: verde < 5 min, amarillo hasta 15 min, rojo más de 15 (epochTime viene en segundos)
+        // Semáforo de llegada: verde < 10 min, amarillo hasta 20 min, rojo más de 20 (epochTime viene en segundos)
         const min = x.epochTime ? (x.epochTime * 1000 - Date.now()) / 60000 : null;
-        const nivel = min == null ? '' : min < 5 ? 'pronto' : min <= 15 ? 'medio' : 'lejos';
+        const nivel = min == null ? '' : min < 10 ? 'pronto' : min <= 20 ? 'medio' : 'lejos';
         return `<div class="tr-fila">${chipLineaParadero(linea, x.route)}
           <span><b>${nivel ? `<i class="tr-semaforo ${nivel}" aria-hidden="true"></i>` : ''}${escaparHTML(x.timeLabel || '–')}</b><small>${escaparHTML(sentido)}${destino ? ' → ' + escaparHTML(destino) : ''}
             · ${escaparHTML(x.distanceLabel || '')}</small>${x.licensePlate ? `<span class="tb-patente tb-patente-mini">${escaparHTML(x.licensePlate)}</span>` : ''}</span>
