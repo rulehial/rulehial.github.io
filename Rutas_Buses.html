@@ -1637,6 +1637,20 @@
     .viaje-pasos .sub b { color: var(--texto); font-weight: 600; }
     .viaje-pasos .frecuencia i { margin-right: 3px; font-size: 10.5px; }
     .codigo-par { white-space: nowrap; }
+    /* Aviso "elegir en el mapa": tarjeta oscura con el pin A/B, texto en dos líneas y botón claro */
+    .aviso-mapa { width: max-content; max-width: calc(100% - 32px); gap: 10px; padding: 7px 7px 7px 8px; border-radius: 14px;
+      background: var(--oscuro); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); }
+    .aviso-mapa .pin-viaje { flex: none; width: 30px; height: 30px; font-size: 13px; box-shadow: 0 0 0 2px #fff; }
+    #aviso-mapa-texto { flex: 1; min-width: 0; line-height: 1.25; }
+    #aviso-mapa-texto b { display: block; font-size: 13.5px; }
+    #aviso-mapa-texto small { display: block; font-size: 11.5px; opacity: 0.75; }
+    .aviso-mapa button { flex: none; border-radius: 10px; background: #fff; color: var(--oscuro); }
+    .aviso-mapa button:hover { background: #e5e7eb; }
+    @media (max-width: 768px) {
+      /* Celular: de lado a lado, sin tapar el botón de ubicación de la esquina */
+      body .aviso-mapa { left: 12px; right: 64px; width: auto; max-width: none; transform: none; }
+    }
+
     /* Pestañas Buscar lugar / Cómo llegar: la activa en oscuro, como los interruptores */
     .modo { transition: background-color .15s, color .15s; }
     .modo.activo { background: var(--oscuro); color: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2); }
@@ -1947,7 +1961,7 @@
 
   <!-- Aviso mientras se elige un punto en el mapa -->
   <div id="aviso-mapa" class="aviso-mapa" role="status" hidden>
-    <i class="fa-solid fa-map-pin"></i>
+    <span id="aviso-mapa-pin" class="pin-viaje pin-a" aria-hidden="true">A</span>
     <span id="aviso-mapa-texto"></span>
     <button onclick="cancelarEleccion()">Cancelar</button>
   </div>
@@ -5195,15 +5209,35 @@
       document.getElementById('modo-lugar').hidden = modo !== 'lugar';
       document.getElementById('modo-viaje').hidden = modo !== 'viaje';
 
-      // Cada modo limpia lo que dejó el otro en el mapa
-      if (modo === 'viaje') {
-        limpiarBusqueda(false);
-        if (viaje.opciones.length) dibujarOpcion(viaje.elegida);
-      } else {
-        cancelarEleccion();
-        capaViaje.clearLayers();
-        quitarDestacado();
-      }
+      // Cambiar de pestaña parte de cero: se limpia la búsqueda, el viaje y todo lo que quedó en el mapa
+      // (fichas, buses en vivo, filtros de líneas y de sector, línea destacada)
+      limpiarBusqueda(false);
+      limpiarViaje();
+      reiniciarVistaMapa();
+    }
+
+    // Deja el viaje vacío: sin puntos, sin opciones, sin ruta ni buses en el mapa
+    function limpiarViaje() {
+      cancelarEleccion();
+      viaje.origen = null;
+      viaje.destino = null;
+      ['viaje-origen', 'viaje-destino'].forEach(id => { document.getElementById(id).value = ''; });
+      ['viaje-origen-lista', 'viaje-destino-lista'].forEach(id => { document.getElementById(id).hidden = true; });
+      clearInterval(relojViajeVivo);
+      viajeVivo = null;
+      calcularViaje();                             // sin puntos: borra la ruta, los buses y oculta los resultados
+    }
+
+    // Mapa en su estado inicial: todas las líneas, sin filtro de sector, sin destacado, fichas ni buses en vivo
+    function reiniciarVistaMapa() {
+      map.closePopup();
+      soltarBus();
+      if (busesSeleccion) ocultarBusesEnRuta();
+      const selUV = document.getElementById('filtro-uv');
+      if (selUV && selUV.value) { selUV.value = ''; filtrarPorUV(''); }
+      const maestro = document.querySelector('input[onchange="toggleTodasLineas(this)"]');
+      if (maestro && !maestro.checked) { maestro.checked = true; toggleTodasLineas(maestro); }
+      quitarDestacado();
     }
 
     // ----- Geometría rápida en metros (proyección local de Copiapó) -----
@@ -5848,24 +5882,54 @@
     // ----- Buses en vivo de la opción elegida: las líneas y sentidos de sus tramos, con el próximo bus destacado -----
     // La capa va dentro de capaViaje: al limpiar el viaje (otra búsqueda, cambiar de modo) desaparece con él.
     const capaBusesViaje = L.layerGroup();
+    const capaCaminoBus = L.layerGroup();         // por dónde viene el próximo bus hasta el paradero de subida
     let viajeVivo = null, relojViajeVivo = null;
     function marcarBusesViaje() {
       const pat = patenteElegida || (viaje.patentesProximo || {})[viaje.elegida];
+      let elegido = null;
       Object.values(capaBusesViaje._buses || {}).forEach(mk => {
         const es = !!pat && mk._dato.m.licensePlate === pat;
+        if (es) elegido = mk;
         mk.setZIndexOffset(es ? 1000 : 0);
         const b = mk.getElement() && mk.getElement().querySelector('.bus-vivo');
         if (b) b.classList.toggle('elegido', es);
       });
+      dibujarCaminoBus(elegido);
+    }
+    // Línea punteada del color de la línea: desde el próximo bus, por su recorrido, hasta el paradero donde se sube
+    function dibujarCaminoBus(mk) {
+      capaCaminoBus.clearLayers();
+      if (!mk || !viajeVivo || patenteElegida) return;            // con un bus tocado a mano manda su propio tramo
+      const q = viajeVivo.consultas.find(x => x.linea === mk._dato.linea);
+      const t = q && trazadoLinea(q.linea, NOMBRE_SENTIDO[q.sc]);
+      const par = q && marcadoresParaderos.find(x => x.feature.properties.c === q.par);
+      if (!t || !par || t.puntos.length < 2) return;
+      const pb = proyectarEnTrazado(t.puntos, L.latLng(mk._dato.m.latitude, mk._dato.m.longitude), { rumbo: mk._dato.m.bearing });
+      if (!pb || pb.m > TRAMO_MAX_M) return;
+      const pp = proyectarEnTrazado(t.puntos, par.getLatLng(), { desde: pb });
+      if (!pp || pp.m > TRAMO_MAX_M || pp.i < pb.i || (pp.i === pb.i && pp.largo <= pb.largo)) return;
+      const camino = [pb.ll, ...t.puntos.slice(pb.i + 1, pp.i + 1), pp.ll];
+      const color = coloresLineas[q.linea] || '#666';
+      L.polyline(camino, { pane: 'pane_busqueda', color: '#fff', weight: 7, opacity: 0.9, lineCap: 'round', interactive: false }).addTo(capaCaminoBus);
+      L.polyline(camino, { pane: 'pane_busqueda', color, weight: 4, opacity: 1, dashArray: '1 8', lineCap: 'round', interactive: false }).addTo(capaCaminoBus);
     }
     async function pintarBusesViaje() {
       const sel = viajeVivo;
       if (!sel || !capaViaje.hasLayer(capaBusesViaje)) { clearInterval(relojViajeVivo); viajeVivo = null; return; }
-      const res = await Promise.all(sel.consultas.map(q =>
-        consultarTR(`/linea?ruta=${q.ruta}&sentido=${q.sc}&paradero=${encodeURIComponent(q.par)}`).then(d => ({ q, d })).catch(() => ({ q, d: null }))));
+      // Buses en ruta de la línea y, del paradero de subida, qué patentes vienen hacia él
+      const res = await Promise.all(sel.consultas.map(q => Promise.all([
+        consultarTR(`/linea?ruta=${q.ruta}&sentido=${q.sc}&paradero=${encodeURIComponent(q.par)}`).catch(() => null),
+        prediccionesParada(q.par).catch(() => null)
+      ]).then(([d, p]) => ({ q, d, p }))));
       if (sel !== viajeVivo) return;
       const items = [];
-      res.forEach(({ q, d }) => d && (d.machines || []).forEach(m => items.push({ m, linea: q.linea, sc: q.sc })));
+      res.forEach(({ q, d, p }) => {
+        if (!d) return;
+        // Solo los que vienen a ese paradero: los demás (ya pasaron, o van por otra parte del recorrido) confunden.
+        // Si no se pudo saber, se muestran todos.
+        const vienen = p ? new Set((p.predictions || []).filter(x => x.route === q.ruta).map(x => x.licensePlate)) : null;
+        (d.machines || []).forEach(m => { if (!vienen || vienen.has(m.licensePlate)) items.push({ m, linea: q.linea, sc: q.sc }); });
+      });
       actualizarBusesCapa(capaBusesViaje, items);
       marcarBusesViaje();
     }
@@ -5875,8 +5939,10 @@
         linea: t.r.linea, ruta: 'L' + t.r.linea.replace(/\D/g, ''),
         sc: sentidoOficial(t.r.linea, t.r.props.direccion) === 'Regreso' ? 'R' : 'I', par: t.subida.cod })) : [];
       const clave = consultas.map(q => q.ruta + q.sc + q.par).join();
+      capaCaminoBus.clearLayers();
       if (!consultas.length) { viajeVivo = null; capaBusesViaje.clearLayers(); capaBusesViaje._buses = {}; return; }
       if (!viajeVivo || viajeVivo.clave !== clave) { capaBusesViaje.clearLayers(); capaBusesViaje._buses = {}; }
+      capaCaminoBus.addTo(capaViaje);
       capaBusesViaje.addTo(capaViaje);
       viajeVivo = { consultas, clave };
       pintarBusesViaje();
@@ -6110,8 +6176,12 @@
       document.body.classList.add('eligiendo-punto');
       document.querySelectorAll('.boton-elegir').forEach(b =>
         b.classList.toggle('activo', b.dataset.elegir === cual));
-      document.getElementById('aviso-mapa-texto').textContent =
-        `${ES_TACTIL ? 'Toque' : 'Haga clic en'} el mapa para fijar el ${cual === 'origen' ? 'origen (A)' : 'destino (B)'}`;
+      // Aviso: el pin A o B que se va a poner y qué hacer, en dos líneas cortas
+      const pin = document.getElementById('aviso-mapa-pin');
+      pin.textContent = cual === 'origen' ? 'A' : 'B';
+      pin.className = 'pin-viaje ' + (cual === 'origen' ? 'pin-a' : 'pin-b');
+      document.getElementById('aviso-mapa-texto').innerHTML =
+        `<b>${ES_TACTIL ? 'Toque' : 'Haga clic en'} el mapa</b><small>para fijar el ${cual === 'origen' ? 'origen' : 'destino'}</small>`;
       avisoMapa.hidden = false;
       colapsarEnMovil();
     }
