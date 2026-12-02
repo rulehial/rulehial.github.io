@@ -596,11 +596,34 @@
     @keyframes tr-pulso { 50% { opacity: 0.25; } }
     .tr-fila { display: grid; grid-template-columns: 38px 1fr auto; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--borde); }
     .tr-fila b { font-size: 13px; }
-    .tr-fila small { display: block; color: var(--texto-suave); font-size: 11px; }
+    .tr-semaforo { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 0; box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 22%, transparent); }
+    .tr-semaforo.pronto { background: #16a34a; color: #16a34a; }
+    .tr-semaforo.medio  { background: #eab308; color: #eab308; }
+    .tr-semaforo.lejos  { background: #dc2626; color: #dc2626; }
+    .tr-fila small { display: block; color: var(--texto-suave); font-size: 11px; line-height: 1.4; margin-top: 2px; }
     .tr-mapa { padding: 4px 7px; border: 1px solid var(--borde); border-radius: 6px; background: #fff; color: var(--texto); font-size: 11px; cursor: pointer; white-space: nowrap; }
     .tr-mapa:hover, .tr-mapa.activo { border-color: var(--acento); color: var(--acento); }
     .tr-pie { margin-top: 6px; font-size: 10.5px; color: var(--texto-suave); }
     .tr-reportes { margin-top: 6px; font-size: 11px; color: #9a3412; }
+    /* Tarjetas (recorrido, paradero, bus): banda de color arriba, cuerpo blanco */
+    .leaflet-popup.popup-tarjeta .leaflet-popup-content-wrapper { padding: 0; border-radius: 12px; overflow: hidden; box-shadow: 0 6px 20px rgba(0,0,0,0.22); }
+    .leaflet-popup.popup-tarjeta .leaflet-popup-content { margin: 0; width: auto !important; min-width: 250px; }
+    .leaflet-popup.popup-tarjeta a.leaflet-popup-close-button { top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%; color: #fff; font-size: 18px; line-height: 22px; background: rgba(0,0,0,0.18); }
+    .leaflet-popup.popup-tarjeta a.leaflet-popup-close-button:hover { background: rgba(0,0,0,0.32); color: #fff; }
+    /* El cuerpo se desplaza dentro de la tarjeta; la banda con el nombre queda siempre a la vista */
+    .leaflet-popup.popup-tarjeta .tb-cuerpo { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin; }
+    .tarjeta { font: 12.5px system-ui, -apple-system, 'Segoe UI', sans-serif; color: #1f2937; }
+    .tarjeta .tb-cabecera { padding-right: 36px; }
+    .tarjeta .tb-cuerpo { display: block; padding: 8px 12px 10px; }
+    .tarjeta .tb-icono { display: grid; place-items: center; width: 30px; height: 26px; border-radius: 6px; background: rgba(255,255,255,0.95); color: #1f2937; font-size: 13px; }
+    .tarjeta .dato { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--borde); }
+    .tarjeta .dato:last-child { border-bottom: none; }
+    .tarjeta .dato span:first-child { color: #64748b; }
+    .tarjeta .dato b { text-align: right; }
+    .tarjeta .fila-paradero:first-of-type { margin-top: 0; border-top: none; }
+    .tarjeta .tiempo-real { margin-top: 6px; }
+    .tarjeta .pie-paradero, .tarjeta .pie-tarjeta { margin: 8px 0 0; font-size: 10.5px; color: #94a3b8; }
+
     /* Tarjeta al pasar el mouse sobre un bus en vivo */
     .leaflet-tooltip.tooltip-bus-vivo { padding: 0; border: none; border-radius: 12px; background: #fff; box-shadow: 0 6px 20px rgba(0,0,0,0.22); overflow: hidden; }
     .leaflet-tooltip.tooltip-bus-vivo::before { border-top-color: #fff; }
@@ -611,11 +634,26 @@
     .tb-linea { display: grid; place-items: center; min-width: 30px; height: 26px; padding: 0 5px; border-radius: 6px; background: rgba(255,255,255,0.95); color: #1f2937; font-size: 12px; font-weight: 800; }
     .tb-cuerpo { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; }
     .tb-patente { padding: 2px 7px; border: 1.5px solid #1f2937; border-radius: 4px; background: #f8fafc; font: 700 12px ui-monospace, Consolas, monospace; letter-spacing: 0.08em; }
+    .tb-patente-mini { display: inline-block; margin-top: 6px; padding: 1px 6px; border-width: 1px; font-size: 10.5px; line-height: 1.4; color: #1f2937; white-space: nowrap; }
     .tb-hace { font-size: 11px; color: #64748b; white-space: nowrap; }
     .tb-hace.fresco { color: #16a34a; }
-    .bus-vivo { position: relative; width: 26px; height: 26px; }
-    .bus-vivo .cuerpo { position: absolute; inset: 0; display: grid; place-items: center; border: 2px solid #fff; border-radius: 50%; color: #fff; font-size: 12px; box-shadow: 0 1px 5px rgba(0,0,0,0.45); }
-    .bus-vivo .rumbo { position: absolute; left: 50%; top: 50%; width: 0; height: 0; margin: -22px 0 0 -6px; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 8px solid var(--c); transform-origin: 6px 22px; }
+    /* Bus en vivo: visto desde arriba, girado según su rumbo; etiqueta de la línea fija encima */
+    .bus-vivo { position: relative; width: 34px; height: 34px; }
+    .bus-vivo .base { position: absolute; inset: 2px; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgba(0,0,0,0.4); }
+    .bus-vivo .giro { position: absolute; inset: 0; display: grid; place-items: center; transform-origin: 50% 50%; transition: transform .6s ease; }
+    .bus-vivo .giro svg { display: block; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.25)); transition: transform .25s; }
+    /* Flecha en el borde del círculo: gira con el bus y apunta hacia donde avanza */
+    .bus-vivo .punta { position: absolute; left: 50%; top: -7px; transform: translateX(-50%); width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent;
+      border-bottom: 8px solid var(--c); filter: drop-shadow(0 -1.2px 0 #fff) drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff); }
+    .bus-vivo.sin-rumbo .punta { display: none; }
+    .bus-vivo.elegido .punta { top: -11px; }
+    .bus-vivo .bus-etiqueta { position: absolute; left: 50%; bottom: calc(100% + 7px); transform: translateX(-50%); padding: 0 5px; border: 1.5px solid #fff; border-radius: 999px;
+      background: var(--c); color: #fff; font: 700 10px/14px system-ui, sans-serif; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,0.35); pointer-events: none; }
+    /* Bus elegido desde "Mapa" en la ficha del paradero */
+    .bus-vivo.elegido .giro svg { transform: scale(1.25); }
+    .bus-vivo.elegido::before { content: ''; position: absolute; inset: -6px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--c) 35%, transparent) 0 55%, transparent 72%); pointer-events: none; }
+    .bus-vivo.elegido::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 3px solid var(--c); animation: pulso-bus 1.4s ease-out 4; opacity: 0; pointer-events: none; }
+    @keyframes pulso-bus { from { transform: scale(0.7); opacity: 0.9; } to { transform: scale(1.7); opacity: 0; } }
     .control-vivo { padding: 8px 10px; border-radius: 10px; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.18); font: 12.5px system-ui, sans-serif; display: flex; align-items: center; gap: 8px; }
     .control-vivo button { border: none; background: none; font-size: 15px; color: var(--texto-suave); cursor: pointer; }
     .codigo-par { display: inline-block; margin-left: 2px; padding: 0 5px; border: 1px solid var(--borde); border-radius: 4px; font-size: 10.5px; font-weight: 600; color: var(--texto-suave); white-space: nowrap; vertical-align: 1px; }
@@ -1363,6 +1401,9 @@
       color: #aaa;
     }
 
+    /* Unidades Vecinales desactivadas: polígonos invisibles y sin reaccionar al mouse; los nombres siguen */
+    #map.uv-inactivas .leaflet-pane_uv-pane path { stroke-opacity: 0 !important; fill-opacity: 0 !important; pointer-events: none !important; }
+
     .label-uv {
       background: transparent;
       border: none;
@@ -1724,7 +1765,7 @@
         </button>
         <div class="seccion-cuerpo">
           <label class="opcion">
-            <input type="checkbox" class="check-capa" data-capa="Unidades Vecinales" checked onchange="toggleCapa('Unidades Vecinales', this.checked)">
+            <input type="checkbox" class="check-capa" data-capa="Unidades Vecinales" onchange="toggleCapa('Unidades Vecinales', this.checked)">
             <i class="fa-solid fa-draw-polygon icono-capa" style="--color-capa:#4a90c2" aria-hidden="true"></i>
             Unidades Vecinales
           </label>
@@ -1738,7 +1779,7 @@
             <i class="fa-solid fa-signs-post icono-capa" style="--color-capa:#1f2937" aria-hidden="true"></i>
             Paraderos <small class="nota" id="nota-zoom-paraderos" style="margin:0 0 0 4px">(acérquese para verlos)</small>
           </label>
-          <label class="opcion">
+          <label class="opcion" hidden>  <!-- los recorridos del mapa ya son los oficiales -->
             <input type="checkbox" class="check-capa" data-capa="Trazados oficiales DTPR" onchange="toggleCapa('Trazados oficiales DTPR', this.checked)">
             <i class="fa-solid fa-bezier-curve icono-capa" style="--color-capa:#111827" aria-hidden="true"></i>
             Trazados oficiales (DTPR)
@@ -2017,6 +2058,24 @@
       }
       actualizarParaderos();   // los paraderos siguen a las líneas visibles
       actualizarBusesFiltro(); // y, con pocas líneas filtradas, sus buses en vivo
+      sincronizarFlechas();    // y las flechas de sentido de las líneas filtradas
+    }
+
+    // Flechas de sentido: con todas las líneas a la vista solo aparecen al pasar el mouse (para no ensuciar el mapa);
+    // si se filtran algunas líneas, las que quedan las muestran siempre. Una línea destacada maneja las suyas.
+    function sincronizarFlechas() {
+      if (typeof decoradoresCapas === 'undefined' || lineaDestacada) return;
+      const checks = [...document.querySelectorAll('.check-linea')];
+      const activas = checks.filter(c => c.checked).map(c => ((c.getAttribute('onchange') || '').match(/'([^']+)'/) || [])[1]);
+      const chkCapa = document.querySelector('.check-capa[data-capa="Recorridos Buses"]');
+      const filtro = activas.length > 0 && activas.length < checks.length && (!chkCapa || chkCapa.checked);
+      decoradoresCapas.forEach((decs, capa) => {
+        const ver = filtro && activas.includes(capa.feature.properties.linea);
+        decs.forEach(d => {
+          if (ver && !map.hasLayer(d)) d.addTo(map);
+          else if (!ver && map.hasLayer(d)) map.removeLayer(d);
+        });
+      });
     }
 
 
@@ -2249,7 +2308,7 @@
       const tooltip = L.tooltip({
         sticky: true,
         opacity: 0.95,
-        className: 'tooltip-buses',
+        className: 'tooltip-bus-vivo',
         pane: 'pane_tooltips'
       });
       let dueno = null;        // línea (capa) que pidió la ficha
@@ -2375,7 +2434,8 @@
       },
       {
         nombre: 'Recorridos Buses',
-        archivo: 'inputs/RutaBusesV2.geojson',
+        // Trazados oficiales de la DTPR (app Red Regional), con el formato de RutaBusesV2; ver scripts/paraderos.mjs
+        archivo: 'inputs/recorridos_oficiales.geojson',
         interactivo: true,
         estilo: function(feature) {
           const linea = feature.properties.linea;
@@ -2390,20 +2450,7 @@
         },
         colorHover: '#c1e7ff',
         pane: 'pane_buses',
-        popup: feature => `
-          <b>Recorrido</b><br>
-          ${feature.properties.linea + ' - ' + feature.properties.direccion || 'Sin nombre'}
-          <br><br>
-          <b>Desde:</b>
-          ${feature.properties.de || '-'}
-          <br>
-          <b>Hasta:</b>
-          ${feature.properties.a || '-'}
-          <br><br>
-          <b>Frecuencia:</b>
-          ${feature.properties.frecuencia || '-'}
-          ${htmlHorarioRuta(feature)}
-        `
+        popup: feature => htmlTarjetaRecorrido(feature)
       }
 
     ];
@@ -2610,8 +2657,8 @@
                     patterns: [
                       // Borde flechas
                       {
-                        offset: 50,
-                        repeat: 100,
+                        offset: 80,
+                        repeat: 240,
                         symbol: L.Symbol.arrowHead({
                           pixelSize: 10,
                           polygon: false,
@@ -2626,8 +2673,8 @@
                       },
                       // Flechas color
                       {
-                        offset: 50,
-                        repeat: 100,
+                        offset: 80,
+                        repeat: 240,
                         symbol: L.Symbol.arrowHead({
                           pixelSize: 10,
                           polygon: false,
@@ -2723,7 +2770,7 @@
                   leafletLayer.on('click', e => {
                     if (!ES_TACTIL) return;
                     destacarLinea(nombreLinea);
-                    L.popup({ className: 'popup-ruta', offset: [0, -4] })
+                    L.popup({ className: 'popup-ruta popup-tarjeta', offset: [0, -4] })
                       .setLatLng(e.latlng)
                       .setContent(capa.popup(feature))
                       .openOn(map);
@@ -2741,6 +2788,8 @@
 
                       // Con un viaje o una línea destacada, las atenuadas no reaccionan
                       if (lineaDestacada && !esLineaDestacada(nombreLinea)) return;
+                      // Con un bus elegido (su tramo dibujado), pasar el mouse no cambia los estilos
+                      if (busConTramo()) return;
 
                       lineaEnHover = e.target;
 
@@ -2800,8 +2849,9 @@
                         });
                       });
 
-                      // Mantener la línea destacada desde el buscador
+                      // Mantener la línea destacada desde el buscador, o las flechas de las líneas filtradas
                       if (lineaDestacada) aplicarDestacado(lineaDestacada);
+                      else sincronizarFlechas();
 
                     }
                   });
@@ -2913,7 +2963,10 @@
 
             // Agregar al mapa (salvo que el usuario ya la haya desmarcado en el panel)
             const chkCapa = document.querySelector(`.check-capa[data-capa="${capa.nombre}"]`);
-            if (!chkCapa || chkCapa.checked) layer.addTo(map);
+            if (capa.nombre === 'Unidades Vecinales') {
+              layer.addTo(map);                        // siempre en el mapa, por sus nombres
+              map.getContainer().classList.toggle('uv-inactivas', !(chkCapa && chkCapa.checked));
+            } else if (!chkCapa || chkCapa.checked) layer.addTo(map);
 
             if (capa.nombre === 'Unidades Vecinales') {
               geojsonUV = data;
@@ -3023,6 +3076,12 @@
     // Mostrar / ocultar una capa completa (sección "Capas")
     function toggleCapa(nombre, mostrar) {
       if (nombre === 'Paraderos') return actualizarParaderos();
+      // Unidades Vecinales: los nombres se ven siempre; la casilla activa los polígonos (borde, color al pasar el mouse y ficha)
+      if (nombre === 'Unidades Vecinales') {
+        map.getContainer().classList.toggle('uv-inactivas', !mostrar);
+        if (!mostrar) map.closePopup();
+        return;
+      }
       const layer = overlays[nombre];
       if (!layer) return;
 
@@ -3290,11 +3349,9 @@
       const m = ahora.getHours() * 60 + ahora.getMinutes();
       return { inicio: h[0], fin: h[1], destino: s.destino, activo: m >= aMinutos(h[0]) && m <= aMinutos(h[1]) };
     }
-    // Sentido oficial de un recorrido propio (en la Línea 6 los sentidos se llaman A y B; en la Línea 5 están invertidos)
-    function sentidoOficial(linea, sentidoPropio) {
-      const c = horariosBuses && horariosBuses.comparacion_trazados.find(x => x.linea === linea && x.sentido_propio === sentidoPropio);
-      return c ? c.sentido_oficial : sentidoPropio;
-    }
+    // Los recorridos del mapa son los oficiales de la DTPR: su sentido ya es el oficial ('Ida' / 'Regreso').
+    // (Con RutaBusesV2 había que traducirlo: en la Línea 6 se llamaban A y B y en la Línea 5 estaban invertidos.)
+    function sentidoOficial(linea, sentido) { return sentido; }
     const estadoBus = h => !h ? '<span class="estado-bus fuera">Sin servicio hoy</span>'
       : `<span class="estado-bus ${h.activo ? 'activo' : 'fuera'}">${h.activo ? 'En servicio' : 'Fuera de horario'}</span>`;
 
@@ -3322,8 +3379,39 @@
     }
     // Reacomoda la ficha tras cambiar su contenido (popup.update() volvería a generar la ficha y borraría el tiempo real)
     function ajustarPopup(popup) {
+      limitarAltoTarjeta(popup);
       if (popup._updateLayout) popup._updateLayout();
       if (popup._updatePosition) popup._updatePosition();
+    }
+    // Márgenes libres del mapa: el panel lateral (escritorio) o la barra inferior (celular) no deben tapar la tarjeta
+    function margenesMapa() {
+      const movil = esMovil();
+      const altoMini = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--alto-mini')) || 150;
+      const panel = document.getElementById('panel');
+      const anchoPanel = !movil && panel && panel.offsetParent ? Math.min(panel.getBoundingClientRect().right - map.getContainer().getBoundingClientRect().left, 400) : 0;
+      return { t: 12, l: Math.max(12, anchoPanel + 12), r: 12, b: movil ? altoMini + 12 : 12 };
+    }
+    // Tarjeta nunca más alta que el mapa disponible: el cuerpo pasa a tener scroll
+    function limitarAltoTarjeta(popup) {
+      const el = popup.getElement && popup.getElement();
+      const cuerpo = el && el.querySelector('.tarjeta .tb-cuerpo'), cab = el && el.querySelector('.tarjeta .tb-cabecera');
+      if (!cuerpo) return;
+      const mg = margenesMapa(), altoMapa = map.getSize().y;
+      const disponible = altoMapa - mg.t - mg.b - 40;              // 40: punta del popup e ícono del paradero
+      const tope = Math.min(disponible, esMovil() ? altoMapa * 0.62 : 620);
+      cuerpo.style.maxHeight = Math.max(140, tope - (cab ? cab.offsetHeight : 0)) + 'px';
+    }
+    // Mueve el mapa lo justo para que la tarjeta quede entera a la vista
+    function encuadrarPopup(popup) {
+      const el = popup.getElement && popup.getElement();
+      if (!el || !map.hasLayer(popup)) return;
+      const m = map.getContainer().getBoundingClientRect(), r = el.getBoundingClientRect(), mg = margenesMapa();
+      let dx = 0, dy = 0;
+      if (r.top < m.top + mg.t) dy = r.top - (m.top + mg.t);
+      else if (r.bottom > m.bottom - mg.b) dy = Math.min(r.bottom - (m.bottom - mg.b), r.top - (m.top + mg.t));
+      if (r.left < m.left + mg.l) dx = r.left - (m.left + mg.l);
+      else if (r.right > m.right - mg.r) dx = Math.min(r.right - (m.right - mg.r), r.left - (m.left + mg.l));
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) map.panBy([dx, dy], { animate: true, duration: 0.3 });
     }
     const horaCorta = d => d.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
@@ -3336,6 +3424,7 @@
         cont.innerHTML = `<div class="tr-titulo"><span>Próximos buses</span></div>
           <p class="nota" style="margin:6px 0 0">No se pudo consultar el tiempo real en este momento.</p>`;
         ajustarPopup(popup);
+        if (!popup._encuadrado) { popup._encuadrado = true; encuadrarPopup(popup); }
         return;
       }
       const preds = (d.predictions || []).filter(x => x.route).sort((a, b) => (a.epochTime || 0) - (b.epochTime || 0));
@@ -3343,11 +3432,14 @@
         const linea = lineaDeCodigo(x.route), sentido = NOMBRE_SENTIDO[x.direction] || x.direction;
         const L_ = horariosBuses && horariosBuses.lineas[linea], destino = L_ && L_.sentidos[sentido] ? L_.sentidos[sentido].destino : '';
         const activo = busesSeleccion && busesSeleccion.ruta === x.route && busesSeleccion.sentido === x.direction;
+        // Semáforo de llegada: verde < 5 min, amarillo hasta 15 min, rojo más de 15 (epochTime viene en segundos)
+        const min = x.epochTime ? (x.epochTime * 1000 - Date.now()) / 60000 : null;
+        const nivel = min == null ? '' : min < 5 ? 'pronto' : min <= 15 ? 'medio' : 'lejos';
         return `<div class="tr-fila">${chipLineaParadero(linea, x.route)}
-          <span><b>${escaparHTML(x.timeLabel || '–')}</b><small>${escaparHTML(sentido)}${destino ? ' → ' + escaparHTML(destino) : ''}
-            · ${escaparHTML(x.distanceLabel || '')}${x.licensePlate ? ' · ' + escaparHTML(x.licensePlate) : ''}</small></span>
-          <button class="tr-mapa ${activo ? 'activo' : ''}" data-ruta="${escaparHTML(x.route)}" data-sentido="${escaparHTML(x.direction)}" data-par="${escaparHTML(cod)}"
-            title="Ver en el mapa dónde van los buses de esta línea"><i class="fa-solid fa-location-arrow"></i> Mapa</button></div>`;
+          <span><b>${nivel ? `<i class="tr-semaforo ${nivel}" aria-hidden="true"></i>` : ''}${escaparHTML(x.timeLabel || '–')}</b><small>${escaparHTML(sentido)}${destino ? ' → ' + escaparHTML(destino) : ''}
+            · ${escaparHTML(x.distanceLabel || '')}</small>${x.licensePlate ? `<span class="tb-patente tb-patente-mini">${escaparHTML(x.licensePlate)}</span>` : ''}</span>
+          <button class="tr-mapa ${activo ? 'activo' : ''}" data-ruta="${escaparHTML(x.route)}" data-sentido="${escaparHTML(x.direction)}" data-par="${escaparHTML(cod)}" data-patente="${escaparHTML(x.licensePlate || '')}"
+            title="Ver este bus en el mapa"><i class="fa-solid fa-location-arrow"></i> Mapa</button></div>`;
       }).join('');
       // Reportes de usuarios en el paradero (la app los permite votar)
       const reportes = {};
@@ -3359,13 +3451,17 @@
         <div class="tr-pie">Actualizado ${horaCorta(new Date())} · se actualiza cada 30 s · tiempos estimados por la DTPR</div>`;
       cont.querySelectorAll('.tr-mapa').forEach(b => b.addEventListener('click', ev => {
         ev.stopPropagation();
-        mostrarBusesEnRuta(b.dataset.ruta, b.dataset.sentido, b.dataset.par);
+        mostrarBusesEnRuta(b.dataset.ruta, b.dataset.sentido, b.dataset.par, b.dataset.patente || null);
         cont.querySelectorAll('.tr-mapa').forEach(x => x.classList.toggle('activo', x === b));
       }));
       ajustarPopup(popup);
+      if (!popup._encuadrado) { popup._encuadrado = true; encuadrarPopup(popup); }   // solo la primera carga, no en cada refresco
     }
     function iniciarTiempoReal(cod, popup) {
       detenerTiempoReal();
+      popup._encuadrado = false;
+      ajustarPopup(popup);
+      requestAnimationFrame(() => encuadrarPopup(popup));
       cargarProximos(cod, popup);
       temporizadorTR = setInterval(() => { if (map.hasLayer(popup)) cargarProximos(cod, popup); else detenerTiempoReal(); }, REFRESCO_MS);
     }
@@ -3404,15 +3500,200 @@
       </div>`;
     }
 
-    // Marcador de un bus en ruta: color de su línea, flecha con su rumbo, patente y antigüedad de la posición
+    // Bus visto desde arriba (dibujo propio): el frente mira al norte; el ícono gira según el rumbo
+    const SVG_BUS_ARRIBA = `<svg viewBox="0 0 20 40" width="13" height="26" aria-hidden="true">
+      <rect x="0.6" y="6" width="2.4" height="3.4" rx="1" fill="#fff"/><rect x="17" y="6" width="2.4" height="3.4" rx="1" fill="#fff"/>
+      <rect x="2.2" y="1.2" width="15.6" height="37.6" rx="4.2" fill="var(--c)" stroke="#fff" stroke-width="1.8"/>
+      <path d="M4.6 9.2 C7.8 7.2 12.2 7.2 15.4 9.2 L15.4 5.6 C12.2 3.6 7.8 3.6 4.6 5.6 Z" fill="#fff"/>
+      <rect x="6" y="14" width="8" height="6.5" rx="1.2" fill="#fff" fill-opacity=".38"/><rect x="6" y="24" width="8" height="6.5" rx="1.2" fill="#fff" fill-opacity=".38"/>
+      <rect x="5.4" y="34.2" width="9.2" height="2" rx="1" fill="#fff" fill-opacity=".75"/></svg>`;
+    // Ángulo de giro que toma el camino corto (de 350° a 10° gira 20°, no 340°)
+    function anguloBus(mk, rumbo) {
+      if (rumbo == null) return mk && mk._giro != null ? mk._giro : 0;
+      const prev = mk && mk._giro != null ? mk._giro : null;
+      let a = ((rumbo % 360) + 360) % 360;
+      if (prev != null) { const d = ((a - prev) % 360 + 540) % 360 - 180; a = prev + d; }
+      if (mk) mk._giro = a;
+      return a;
+    }
     function marcadorBus(m, linea, sentidoCod) {
       if (m.latitude == null || m.longitude == null) return null;
       const color = colorRecorrido(linea, sentidoCod);
-      const hace = m.timestamp ? Math.max(0, Math.round((Date.now() - Date.parse(m.timestamp)) / 1000)) : null;
-      return L.marker([m.latitude, m.longitude], { pane: 'pane_vivo', keyboard: false, icon: L.divIcon({ className: '', iconSize: [26, 26], iconAnchor: [13, 13],
-        html: `<div class="bus-vivo" style="--c:${color}">${m.bearing != null ? `<span class="rumbo" style="transform:rotate(${m.bearing}deg)"></span>` : ''}
-          <span class="cuerpo" style="background:${color}"><i class="fa-solid fa-bus"></i></span></div>` }) })
-        .bindTooltip(() => htmlTarjetaBus(m, linea, sentidoCod, color), { direction: 'top', offset: [0, -14], className: 'tooltip-bus-vivo', opacity: 1 });
+      const giro = ((m.bearing || 0) % 360 + 360) % 360;
+      const mk = L.marker([m.latitude, m.longitude], { pane: 'pane_vivo', keyboard: false, icon: L.divIcon({ className: '', iconSize: [34, 34], iconAnchor: [17, 17],
+        html: `<div class="bus-vivo ${m.bearing == null ? 'sin-rumbo' : ''}" style="--c:${color}"><span class="base"></span><span class="giro" style="transform:rotate(${giro}deg)"><span class="punta"></span>${SVG_BUS_ARRIBA}</span>
+          <span class="bus-etiqueta">${escaparHTML(codigoLinea(linea))}</span></div>` }) });
+      mk._giro = giro;
+      mk._dato = { m, linea, sentidoCod, color };
+      mk.on('click', () => elegirBus(mk));
+      return mk.bindTooltip(() => htmlTarjetaBus(mk._dato.m, linea, sentidoCod, color), { direction: 'top', offset: [0, -40], className: 'tooltip-bus-vivo', opacity: 1 });
+    }
+    // Desliza el bus desde su posición anterior a la nueva (2 s); si el salto es muy largo, lo pone directo
+    function deslizarBus(mk, destino) {
+      cancelAnimationFrame(mk._anim);
+      const ini = mk.getLatLng(), dist = ini.distanceTo(destino);
+      if (dist < 2 || dist > 3000 || document.hidden) { mk.setLatLng(destino); return; }
+      const t0 = performance.now(), dur = 2000;
+      const paso = t => {
+        const k = Math.min(1, (t - t0) / dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        mk.setLatLng([ini.lat + (destino.lat - ini.lat) * e, ini.lng + (destino.lng - ini.lng) * e]);
+        if (k < 1) mk._anim = requestAnimationFrame(paso);
+      };
+      mk._anim = requestAnimationFrame(paso);
+    }
+    // Pone en la capa los buses recibidos: los que ya estaban se deslizan, los nuevos aparecen y los que ya no vienen se quitan
+    function actualizarBusesCapa(capa, items) {
+      const previos = capa._buses || {}, nuevos = {};
+      items.forEach(({ m, linea, sc }) => {
+        if (m.latitude == null || m.longitude == null) return;
+        const clave = `${m.licensePlate || m.latitude + ',' + m.longitude}|${linea}|${sc}`;
+        let mk = previos[clave];
+        if (mk && capa.hasLayer(mk)) {
+          mk._dato.m = m;
+          deslizarBus(mk, L.latLng(m.latitude, m.longitude));
+          const el = mk.getElement();
+          if (el) {
+            const g = el.querySelector('.giro');
+            if (g) g.style.transform = `rotate(${anguloBus(mk, m.bearing)}deg)`;
+            const b = el.querySelector('.bus-vivo');
+            if (b) b.classList.toggle('sin-rumbo', m.bearing == null);
+          }
+          if (mk.isTooltipOpen()) mk.setTooltipContent(htmlTarjetaBus(m, linea, sc, mk._dato.color));
+        } else {
+          mk = marcadorBus(m, linea, sc);
+          if (!mk) return;
+          mk.addTo(capa);
+        }
+        nuevos[clave] = mk;
+      });
+      Object.entries(previos).forEach(([k, mk]) => { if (!nuevos[k]) { cancelAnimationFrame(mk._anim); capa.removeLayer(mk); } });
+      capa._buses = nuevos;
+      return marcarElegido(capa);
+    }
+    let patenteElegida = null;
+    // Bus elegido (por patente): destacado y por encima de los demás; devuelve su marcador
+    function marcarElegido(capa) {
+      let elegido = null;
+      Object.values(capa._buses || {}).forEach(mk => {
+        const es = !!patenteElegida && mk._dato.m.licensePlate === patenteElegida;
+        if (es) elegido = mk;
+        mk.setZIndexOffset(es ? 1000 : 0);
+        const b = mk.getElement() && mk.getElement().querySelector('.bus-vivo');
+        if (b) b.classList.toggle('elegido', es);
+      });
+      return elegido;
+    }
+    // Tocar un bus en el mapa: elegirlo (o soltarlo si ya lo estaba)
+    function elegirBus(mk) {
+      const pat = mk._dato.m.licensePlate;
+      if (!pat) return;
+      if (patenteElegida === pat) { soltarBus(); return; }
+      patenteElegida = pat;
+      [capaBusesVivo, capaBusesFiltro].forEach(marcarElegido);
+      const desdeParadero = capaBusesVivo.hasLayer(mk) && busesSeleccion ? busesSeleccion.paradero : null;
+      dibujarTramo(mk, desdeParadero);
+      mk.openTooltip();
+    }
+    function soltarBus() {
+      if (!patenteElegida) return;
+      patenteElegida = null;
+      [capaBusesVivo, capaBusesFiltro].forEach(marcarElegido);
+      dibujarTramo(null);
+    }
+    map.on('click', soltarBus);                    // tocar un espacio vacío del mapa suelta el bus
+
+    // ----- Bus elegido: lo que le falta hasta el paradero en color fuerte; lo ya recorrido queda apagado -----
+    map.createPane('pane_tramo');
+    map.getPane('pane_tramo').style.zIndex = 605;
+    map.getPane('pane_tramo').style.pointerEvents = 'none';
+    const capaTramo = L.layerGroup().addTo(map);
+    const TRAMO_MAX_M = 150;                       // si el bus está más lejos que esto de su recorrido, no se dibuja
+    // Puntos del recorrido dibujado de una línea en un sentido oficial ('Ida' / 'Regreso')
+    function trazadoLinea(linea, sentido) {
+      const capa = (capasLineas[linea] || []).find(l => (horariosBuses ? sentidoOficial(linea, l.feature.properties.direccion) : l.feature.properties.direccion) === sentido);
+      if (!capa) return null;
+      const aplanar = a => Array.isArray(a) && a.length && !(a[0] instanceof L.LatLng) ? a.flatMap(aplanar) : a;
+      return { capa, puntos: aplanar(capa.getLatLngs()) };
+    }
+    // Posición de un punto sobre el recorrido: tramo i, el punto proyectado y su distancia en metros
+    // Opciones: rumbo (preferir el tramo que va en esa dirección) y desde (preferir la primera pasada
+    // que quede más adelante de esa posición). Sirve cuando el recorrido pasa dos veces por calles cercanas.
+    const CERCA_TRAZADO_M = 60;
+    function proyectarEnTrazado(pts, ll, { rumbo = null, desde = null } = {}) {
+      const z = 17, p = map.project(ll, z);
+      const mpp = 40075016.686 * Math.cos(ll.lat * Math.PI / 180) / Math.pow(2, z + 8);   // metros por píxel
+      const cands = [];
+      let mejor = null;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = map.project(pts[i], z), b = map.project(pts[i + 1], z);
+        const q = L.LineUtil.closestPointOnSegment(p, a, b), d = p.distanceTo(q) * mpp;
+        const c = { i, q, d, largo: a.distanceTo(q), dir: (Math.atan2(b.x - a.x, -(b.y - a.y)) * 180 / Math.PI + 360) % 360 };
+        if (!mejor || d < mejor.d) mejor = c;
+        if (d <= CERCA_TRAZADO_M) cands.push(c);
+      }
+      if (!mejor) return null;
+      let elegido = mejor;
+      if (rumbo != null) {
+        const acordes = cands.filter(c => Math.abs(((rumbo - c.dir) % 360 + 540) % 360 - 180) < 90);
+        if (acordes.length) elegido = acordes.reduce((x, y) => y.d < x.d ? y : x);
+      }
+      if (desde) {
+        const delante = cands.filter(c => c.i > desde.i || (c.i === desde.i && c.largo > desde.largo));
+        if (delante.length) elegido = delante.reduce((x, y) => y.i < x.i ? y : x);
+      }
+      const llq = map.unproject(elegido.q, z);
+      return { i: elegido.i, ll: llq, m: llq.distanceTo(ll), largo: elegido.largo };
+    }
+    const busConTramo = () => !!capaTramo._linea;
+    function dibujarTramo(mk, paradero) {
+      capaTramo.clearLayers();
+      map.getPane('pane_flechas').style.opacity = '';   // flechas e íconos de inicio/fin del recorrido, a plena vista
+      // Devolver su estilo a la línea que se había apagado
+      if (capaTramo._linea) {
+        const grupo = overlays['Recorridos Buses'];
+        if (lineaDestacada) aplicarDestacado(lineaDestacada);
+        else if (grupo) (capasLineas[capaTramo._linea] || []).forEach(l => grupo.resetStyle(l));
+        capaTramo._linea = null;
+        if (!lineaDestacada) sincronizarFlechas();
+      }
+      if (!mk) return;
+      const { linea, sentidoCod } = mk._dato, color = mk._dato.color;
+      const t = trazadoLinea(linea, NOMBRE_SENTIDO[sentidoCod] || sentidoCod);
+      if (!t || t.puntos.length < 2) return;
+      const pb = proyectarEnTrazado(t.puntos, L.latLng(mk._dato.m.latitude, mk._dato.m.longitude), { rumbo: mk._dato.m.bearing });
+      if (!pb || pb.m > TRAMO_MAX_M) return;
+      // Hasta el paradero, si está más adelante en el recorrido; si no, hasta el final
+      const par = paradero && marcadoresParaderos.find(x => x.feature.properties.c === paradero);
+      const pp = par ? proyectarEnTrazado(t.puntos, par.getLatLng(), { desde: pb }) : null;
+      const adelante = pp && pp.m <= TRAMO_MAX_M && (pp.i > pb.i || (pp.i === pb.i && pp.largo > pb.largo));
+      const fin = adelante ? pp.i : t.puntos.length - 2;
+      const falta = [pb.ll, ...t.puntos.slice(pb.i + 1, fin + 1), adelante ? pp.ll : t.puntos[t.puntos.length - 1]];
+      // Lo ya recorrido y el resto del recorrido, apagados
+      // El sentido del bus: lo ya recorrido apagado. El otro sentido de la línea: casi invisible y sin flechas
+      (capasLineas[linea] || []).forEach(l => {
+        if (!map.hasLayer(l)) return;
+        const propio = l === t.capa;
+        l.setStyle({ opacity: propio ? 0.3 : 0.07 });
+        if (!propio) (decoradoresCapas.get(l) || []).forEach(d => { if (map.hasLayer(d)) map.removeLayer(d); });
+      });
+      capaTramo._linea = linea;
+      // Las flechas del recorrido también se apagan: las que mandan son las del tramo (en su propio panel)
+      map.getPane('pane_flechas').style.opacity = 0.3;
+      L.polyline(falta, { pane: 'pane_tramo', color: '#fff', weight: 10, opacity: 0.95, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(capaTramo);
+      L.polyline(falta, { pane: 'pane_tramo', color, weight: 6, opacity: 1, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(capaTramo);
+      // Si el tramo fuerte termina en el paradero consultado, lo que el bus sigue recorriendo después
+      // va en un tono intermedio: así la línea no parece cortada (el encuadre usa solo el tramo fuerte, capa 0)
+      if (adelante && pp.i < t.puntos.length - 1) {
+        const despues = [pp.ll, ...t.puntos.slice(pp.i + 1)];
+        L.polyline(despues, { pane: 'pane_tramo', color, weight: 5, opacity: 0.6, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(capaTramo);
+        flechasTramo(despues, color, 0.75);
+      }
+      flechasTramo(falta, '#fff', 1);
+    }
+    // Flechas de sentido sobre el tramo del bus elegido (blancas sobre el color fuerte; del color de la línea después del paradero)
+    function flechasTramo(puntos, color, opacidad) {
+      L.polylineDecorator(puntos, { interactive: false, patterns: [{ offset: 40, repeat: 110, symbol: L.Symbol.arrowHead({
+        pixelSize: 7, polygon: false, pathOptions: { pane: 'pane_tramo', color, weight: 2.2, opacity: opacidad, interactive: false } }) }] }).addTo(capaTramo);
     }
 
     // ----- Al filtrar pocas líneas: todos sus buses en ruta, en ambos sentidos (máx. MAX_LINEAS_VIVO líneas) -----
@@ -3458,13 +3739,14 @@
       const resultados = await Promise.all(consultas.map(q =>
         consultarTR(`/linea?ruta=${q.cod}&sentido=${q.sc}&paradero=${encodeURIComponent(q.par)}`).then(d => ({ q, d })).catch(() => ({ q, d: null }))));
       if (turno !== turnoFiltro) return;
-      capaBusesFiltro.clearLayers();
-      const conteo = {};
+      const conteo = {}, items = [];
       let fallas = 0;
       resultados.forEach(({ q, d }) => {
         if (!d) { fallas++; return; }
-        (d.machines || []).forEach(m => { const mk = marcadorBus(m, q.linea, q.sc); if (mk) { mk.addTo(capaBusesFiltro); conteo[q.cod] = (conteo[q.cod] || 0) + 1; } });
+        (d.machines || []).forEach(m => { if (m.latitude != null && m.longitude != null) { items.push({ m, linea: q.linea, sc: q.sc }); conteo[q.cod] = (conteo[q.cod] || 0) + 1; } });
       });
+      const elegidoFiltro = actualizarBusesCapa(capaBusesFiltro, items);
+      if (patenteElegida) dibujarTramo(elegidoFiltro, null);
       const partes = lineas.map(l => `<b>${codigoLinea(l)}</b> ${conteo[codigoLinea(l)] || 0}`);
       pintarControlVivo(resultados.length && fallas === resultados.length ? 'No se pudo consultar el tiempo real en este momento.'
         : `Buses en ruta · ${partes.join(' · ')} · ${horaCorta(new Date())}`);
@@ -3483,22 +3765,32 @@
       catch (e) { pintarControlVivo(`${escaparHTML(sel.ruta)}: no se pudo actualizar`); return; }
       if (sel !== busesSeleccion) return;
       const linea = lineaDeCodigo(sel.ruta), color = coloresLineas[linea] || '#666';
-      capaBusesVivo.clearLayers();
-      (d.machines || []).forEach(m => { const mk = marcadorBus(m, linea, sel.sentido); if (mk) mk.addTo(capaBusesVivo); });
+      const elegido = actualizarBusesCapa(capaBusesVivo, (d.machines || []).map(m => ({ m, linea, sc: sel.sentido })));
+      dibujarTramo(elegido, sel.paradero);
       const n = (d.machines || []).length;
       // La primera vez, encuadrar los buses junto al paradero consultado
       if (!sel.encuadrado && n) {
         sel.encuadrado = true;
         const par = marcadoresParaderos.find(m => m.feature.properties.c === sel.paradero);
-        const pts = (d.machines || []).filter(m => m.latitude != null).map(m => [m.latitude, m.longitude]);
-        if (par) pts.push(par.getLatLng());
+        // Con un bus elegido: el bus y lo que le falta hasta el paradero; si no, todos los buses de la línea y el paradero
+        const tramo = capaTramo.getLayers()[0];
+        const pts = elegido ? (tramo ? tramo.getLatLngs().slice() : [elegido.getLatLng()])
+          : (d.machines || []).filter(m => m.latitude != null).map(m => [m.latitude, m.longitude]);
+        if (par && !elegido) pts.push(par.getLatLng());
         map.closePopup();
-        map.fitBounds(pts, { padding: [60, 60], paddingTopLeft: [!esMovil() && !document.body.classList.contains('panel-oculto') ? 340 : 40, 60], maxZoom: 16 });
+        const movil = esMovil();
+        const altoMini = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--alto-mini')) || 150;
+        map.fitBounds(pts, { paddingTopLeft: [!movil && !document.body.classList.contains('panel-oculto') ? 340 : 50, 80],
+          paddingBottomRight: [50, movil ? altoMini + 50 : 60], maxZoom: 16 });
+        if (elegido) setTimeout(() => { if (busesSeleccion === sel && capaBusesVivo.hasLayer(elegido)) elegido.openTooltip(); }, 700);
       }
       pintarControlVivo(`<b>${escaparHTML(sel.ruta)} ${escaparHTML(NOMBRE_SENTIDO[sel.sentido] || '')}</b> · ${n} ${n === 1 ? 'bus en ruta' : 'buses en ruta'} · ${horaCorta(new Date())}`);
     }
-    function mostrarBusesEnRuta(ruta, sentido, paradero) {
+    function mostrarBusesEnRuta(ruta, sentido, paradero, patente = null) {
       clearInterval(temporizadorFiltro); capaBusesFiltro.clearLayers(); lineasFiltroVivo = []; turnoFiltro++;
+      capaBusesVivo.clearLayers();                 // encuadre y destacado nuevos para el bus elegido
+      patenteElegida = patente || null;
+      dibujarTramo(null);
       busesSeleccion = { ruta, sentido, paradero };
       destacarLinea(lineaDeCodigo(ruta));          // su recorrido resaltado, los demás atenuados
       clearInterval(temporizadorBuses);
@@ -3508,6 +3800,8 @@
     function ocultarBusesEnRuta(desdeFiltro = false) {
       const habia = !!busesSeleccion;
       busesSeleccion = null;
+      patenteElegida = null;
+      dibujarTramo(null);
       clearInterval(temporizadorBuses);
       capaBusesVivo.clearLayers();
       if (!desdeFiltro && controlVivo._map && !lineasFiltroVivo.length) controlVivo.remove();
@@ -3583,11 +3877,24 @@
     }
 
     // Agregado a la ficha de cada recorrido
-    function htmlHorarioRuta(feature) {
-      if (!horariosBuses) return '';
-      const p = feature.properties, h = horarioHoy(p.linea, sentidoOficial(p.linea, p.direccion));
-      return `<br><br><b>Hoy (${escaparHTML(nombreTipoDia(tipoDia()).toLowerCase())}):</b>
-        ${h ? `${h.inicio} – ${h.fin}` : 'sin servicio'} ${estadoBus(h)}`;
+    // Tarjeta de un recorrido (al pasar el mouse o tocar la línea)
+    function htmlTarjetaRecorrido(feature) {
+      const p = feature.properties, color = colorRecorrido(p.linea, p.direccion);
+      const sentido = horariosBuses ? sentidoOficial(p.linea, p.direccion) : p.direccion;
+      const h = horariosBuses ? horarioHoy(p.linea, sentido) : null;
+      return `<div class="tarjeta tarjeta-bus">
+        <div class="tb-cabecera" style="background:${color}">
+          <span class="tb-linea">${escaparHTML('L' + String(p.linea).replace(/\D/g, ''))}</span>
+          <span><b>${escaparHTML(p.linea)}</b><small>${escaparHTML(sentido || p.direccion || '')}${p.a ? ' → ' + escaparHTML(p.a) : ''}</small></span>
+        </div>
+        <div class="tb-cuerpo">
+          <div class="dato"><span>Desde</span><b>${escaparHTML(p.de || '–')}</b></div>
+          <div class="dato"><span>Hasta</span><b>${escaparHTML(p.a || '–')}</b></div>
+          ${horariosBuses ? `<div class="dato"><span>Hoy (${escaparHTML(nombreTipoDia(tipoDia()).toLowerCase())})</span>
+            <b>${h ? `${h.inicio} – ${h.fin}` : 'Sin servicio'} ${estadoBus(h)}</b></div>` : ''}
+          <div class="dato"><span>Frecuencia</span><b>${escaparHTML(p.frecuencia || '–')}</b></div>
+        </div>
+      </div>`;
     }
 
     // Ficha de un paradero: líneas que pasan y su horario de hoy
@@ -3598,15 +3905,18 @@
         return `<div class="fila-paradero">${chipLineaParadero(linea, cod)}
           <span>${escaparHTML(sentido)} → ${escaparHTML(destino)}<br><small>${h ? `Hoy ${h.inicio} – ${h.fin}` : 'Sin servicio hoy'}</small> ${estadoBus(h)}</span></div>`;
       }).join('');
-      return `<div class="ficha-paradero">
-        <div class="titulo-paradero">${escaparHTML(p.n)}</div>
-        <div class="codigo-paradero">Paradero ${escaparHTML(p.c)} · hoy: ${escaparHTML(nombreTipoDia(tipoDia()).toLowerCase())}</div>
+      return `<div class="tarjeta ficha-paradero">
+        <div class="tb-cabecera" style="background:#1f2937">
+          <span class="tb-icono"><i class="fa-solid fa-bus-simple"></i></span>
+          <span><b>${escaparHTML(p.n)}</b><small>Paradero ${escaparHTML(p.c)} · hoy: ${escaparHTML(nombreTipoDia(tipoDia()).toLowerCase())}</small></span>
+        </div>
+        <div class="tb-cuerpo">
         ${filas || '<p class="nota">Ningún recorrido de la DTPR se detiene aquí según sus datos.</p>'}
         <div class="tiempo-real" data-tr="${escaparHTML(p.c)}">
           <div class="tr-titulo"><span>Próximos buses</span><span class="tr-vivo">En vivo</span></div>
           <p class="nota" style="margin:6px 0 0">Consultando…</p>
         </div>
-        <div class="pie-paradero">          Horario de operación (primer y último bus). Datos: app Red Regional, DTPR.</div></div>`;
+        <div class="pie-paradero">Horario de operación (primer y último bus). Datos: app Red Regional, DTPR.</div></div></div>`;
     }
 
     // Los paraderos se muestran solo al acercarse (y si la casilla está marcada)
@@ -3650,16 +3960,11 @@
           </div>`;
         }).join('');
       const enServicio = Object.keys(horariosBuses.lineas).filter(l => ['Ida', 'Regreso'].some(s => (horarioHoy(l, s, ahora) || {}).activo)).length;
-      const dif = horariosBuses.comparacion_trazados.filter(c => c.coincide < 95 || c.sentido_propio !== c.sentido_oficial);
       document.getElementById('horarios-hoy').innerHTML = `
         <div class="hoy-cabecera"><span><b>${escaparHTML(nombreTipoDia(td))}</b> · ${enServicio} de ${Object.keys(horariosBuses.lineas).length} líneas en servicio ahora</span></div>
         ${filas}
         <p class="nota">Primer y último bus de cada sentido. ${escaparHTML(horariosBuses.fuente)}</p>
-        ${dif.length ? `<div class="etiqueta-seccion">Diferencias con los trazados oficiales</div>
-          <ul class="lista-diferencias">${dif.map(c => `<li><b>${escaparHTML(c.linea)} ${escaparHTML(c.sentido_propio)}</b>: ${c.sentido_propio !== c.sentido_oficial
-            ? `corresponde al sentido «${escaparHTML(c.sentido_oficial)}» de la DTPR; ` : ''}coincide en un ${c.coincide} %${c.coincide < 95 ? `, con desvíos de hasta ${c.desvio_max_m} m` : ''}.</li>`).join('')}</ul>
-          <button class="boton-secundario" onclick="const c=document.querySelector('.check-capa[data-capa=&quot;Trazados oficiales DTPR&quot;]');c.checked=!c.checked;toggleCapa('Trazados oficiales DTPR',c.checked)">
-            <i class="fa-solid fa-bezier-curve"></i> Ver u ocultar los trazados oficiales</button>` : ''}`;
+`;
     }
 
     Promise.all(['inputs/horarios_buses.json', 'inputs/paraderos.geojson', 'inputs/trazados_dtpr.geojson'].map(u => fetch(u).then(r => r.json())))
@@ -3680,10 +3985,12 @@
         capaParaderos = L.geoJSON(paraderos, {
           pointToLayer: (f, ll) => L.marker(ll, { pane: 'pane_paraderos', icon: iconoParadero(tamActual), keyboard: false, riseOnHover: true }),
           onEachFeature: (f, capa) => {
-            capa.bindPopup(() => htmlParadero(f.properties), { className: 'popup-ruta', maxWidth: 320 });
+            capa.bindPopup(() => htmlParadero(f.properties), { className: 'popup-ruta popup-tarjeta', maxWidth: Math.min(330, window.innerWidth - 32), minWidth: Math.min(270, window.innerWidth - 48), autoPan: false });
             capa.on('popupopen', e => iniciarTiempoReal(f.properties.c, e.popup));
             capa.on('popupclose', detenerTiempoReal);
-            if (!ES_TACTIL) capa.bindTooltip(escaparHTML(f.properties.n), { direction: 'top', offset: [0, -5], className: 'tooltip-buses' });
+            if (!ES_TACTIL) capa.bindTooltip(`<div class="tarjeta tarjeta-bus"><div class="tb-cabecera" style="background:#1f2937">
+              <span class="tb-icono"><i class="fa-solid fa-bus-simple"></i></span><span><b>${escaparHTML(f.properties.n)}</b><small>Paradero ${escaparHTML(f.properties.c)} · ${f.properties.r.map(x => x.split('|')[0]).filter((v, i, a) => a.indexOf(v) === i).join(' · ') || 'sin líneas'}</small></span></div></div>`,
+              { direction: 'top', offset: [0, -8], className: 'tooltip-bus-vivo', opacity: 1 });
           }
         });
         marcadoresParaderos = capaParaderos.getLayers();
@@ -3989,9 +4296,12 @@
       decoradoresCapas.forEach(decs => {
         decs.forEach(d => { if (map.hasLayer(d)) map.removeLayer(d); });
       });
+      sincronizarFlechas();
 
       actualizarChips();
       actualizarParaderos();
+      // Los buses en vivo de "ver mapa" pertenecen a la línea destacada: al soltarla, se van con ella
+      if (busesSeleccion) ocultarBusesEnRuta();
     }
 
     function actualizarChips() {

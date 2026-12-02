@@ -20,6 +20,8 @@
 //   inputs/paraderos.geojson         (647 paraderos)
 //   inputs/horarios_buses.json       (horarios, calendario, feriados, comparación de trazados)
 //   inputs/trazados_dtpr.geojson     (24 trazados oficiales)
+//   inputs/recorridos_oficiales.geojson (los trazados oficiales con el formato de RutaBusesV2:
+//                                       linea, direccion = sentido oficial, de, a y frecuencia; los usa Rutas_Buses.html)
 //   inputs/paraderos_manzanas.json   (por manzana del Atlas: distancia al paradero más cercano)
 // =====================================================================
 
@@ -116,6 +118,25 @@ for (const f of propios) {
 }
 
 // ---------------------------------------------------------------------
+// Recorridos oficiales con el formato de RutaBusesV2 (para Rutas_Buses.html)
+// Geometría y sentido: DTPR. Desde / hasta y frecuencia: del recorrido propio equivalente
+// (según la comparación); si no hay, desde / hasta salen de los destinos oficiales.
+// ---------------------------------------------------------------------
+const recorridosOficiales = trazados.map(t => {
+  const { id, linea, sentido } = t.properties;
+  const eq = comparacion.filter(c => c.oficial === id).sort((a, b) => b.coincide - a.coincide)[0];
+  const propio = eq && propios.find(f => f.properties.linea === linea && f.properties.direccion === eq.sentido_propio);
+  const sentidos = (lineas[linea] || {}).sentidos || {};
+  const otro = sentido === 'Ida' ? 'Regreso' : 'Ida';
+  const pp = propio ? propio.properties : {};
+  return { type: 'Feature', properties: {
+      id, linea, direccion: sentido,
+      de: pp.de || (sentidos[otro] || {}).destino || '', a: pp.a || (sentidos[sentido] || {}).destino || '',
+      frecuencia: pp.frecuencia || '', fuente: 'DTPR' },
+    geometry: t.geometry };
+});
+
+// ---------------------------------------------------------------------
 // Distancia de cada manzana del Atlas al paradero más cercano
 // ---------------------------------------------------------------------
 function centro(g) {
@@ -148,6 +169,7 @@ const fuente = 'Datos: app Red Regional, DTPR – Subsecretaría de Transportes.
   `${calendario[0].desde.replace(/(\d{4})(\d\d)(\d\d)/, '$3-$2-$1')} al ${calendario[0].hasta.replace(/(\d{4})(\d\d)(\d\d)/, '$3-$2-$1')}.`;
 fs.writeFileSync('inputs/paraderos.geojson', JSON.stringify({ type: 'FeatureCollection', metadata: { fuente }, features: featuresParaderos }));
 fs.writeFileSync('inputs/trazados_dtpr.geojson', JSON.stringify({ type: 'FeatureCollection', metadata: { fuente }, features: trazados }));
+fs.writeFileSync('inputs/recorridos_oficiales.geojson', JSON.stringify({ type: 'FeatureCollection', metadata: { fuente }, features: recorridosOficiales }));
 fs.writeFileSync('inputs/horarios_buses.json', JSON.stringify({
   fuente, flota: 'Flota 100 % eléctrica', generado: new Date().toISOString().slice(0, 10),
   calendario, excepciones, lineas, comparacion_trazados: comparacion
@@ -161,5 +183,7 @@ console.log('\nComparación de trazados (propio frente a oficial DTPR):');
 console.table(comparacion.map(c => ({ línea: c.linea, propio: c.sentido_propio, oficial: c.oficial, 'coincide %': c.coincide, 'desvío máx. m': c.desvio_max_m, 'paraderos lejos': `${c.paraderos_lejos} de ${c.paraderos}` })));
 const pct = k => (100 * bandas[k] / bandas.poblacion).toFixed(1) + ' %';
 console.log(`\nDistancia al paradero (Copiapó, ${bandas.poblacion} personas): < 200 m ${pct('menos_200')} · 200–400 m ${pct('entre_200_400')} · > 400 m ${pct('mas_400')}`);
-for (const f of ['paraderos.geojson', 'trazados_dtpr.geojson', 'horarios_buses.json', 'paraderos_manzanas.json'])
+console.log('\nRecorridos oficiales (formato RutaBusesV2):');
+console.table(recorridosOficiales.map(f => ({ línea: f.properties.linea, sentido: f.properties.direccion, desde: f.properties.de, hasta: f.properties.a, frecuencia: f.properties.frecuencia })));
+for (const f of ['paraderos.geojson', 'trazados_dtpr.geojson', 'recorridos_oficiales.geojson', 'horarios_buses.json', 'paraderos_manzanas.json'])
   console.log(`Generado: inputs/${f} (${Math.round(fs.statSync('inputs/' + f).size / 1024)} KB)`);
