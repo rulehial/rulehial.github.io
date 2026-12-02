@@ -10,14 +10,14 @@
   <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
 
   <title>Recorridos de Buses · Copiapó</title>
-  <meta name="description" content="Mapa interactivo de las 12 líneas de buses de Copiapó: busca calles, planifica cómo llegar de un punto a otro y explora la cobertura del transporte público por unidad vecinal con datos del Censo 2024." />
+  <meta name="description" content="Mapa interactivo de las 12 líneas de buses de Copiapó: busca calles, planifica cómo llegar de un punto a otro y explora la cobertura del transporte público por sector con datos del Censo 2024." />
 
   <!-- Open Graph (vista previa al compartir en WhatsApp, LinkedIn, Facebook) -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://rulehial.github.io/Rutas_Buses" />
   <meta property="og:site_name" content="Rubén Hidalgo · Portafolio" />
   <meta property="og:title" content="Recorridos de Buses · Copiapó" />
-  <meta property="og:description" content="Mapa interactivo de las 12 líneas: busca calles, cómo llegar de A a B y cobertura del transporte público por unidad vecinal (Censo 2024)." />
+  <meta property="og:description" content="Mapa interactivo de las 12 líneas: busca calles, cómo llegar de A a B y cobertura del transporte público por sector (Censo 2024)." />
   <meta property="og:image" content="https://rulehial.github.io/images/og-rutas-buses.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -27,9 +27,13 @@
   <!-- Twitter / X -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Recorridos de Buses · Copiapó" />
-  <meta name="twitter:description" content="Mapa interactivo de las 12 líneas: busca calles, cómo llegar de A a B y cobertura del transporte público por unidad vecinal (Censo 2024)." />
+  <meta name="twitter:description" content="Mapa interactivo de las 12 líneas: busca calles, cómo llegar de A a B y cobertura del transporte público por sector (Censo 2024)." />
   <meta name="twitter:image" content="https://rulehial.github.io/images/og-rutas-buses.jpg" />
 
+  <!-- Tipografía: Inter (Google Fonts), con la del sistema mientras carga -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
   <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
   <!-- Font Awesome (íconos) -->
@@ -37,7 +41,9 @@
 
   <style>
     :root {
-      --texto: #1f2937;
+      --fuente: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --oscuro: #25282a;   /* Smokie: cabecera, tooltips, interruptores y demás detalles oscuros */
+      --texto: var(--oscuro);
       --texto-suave: #6b7280;
       --borde: #e5e7eb;
       --hover: #f3f4f6;
@@ -48,7 +54,7 @@
 
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-family: var(--fuente);
       color: var(--texto);
       background: #f2efe9;
     }
@@ -419,7 +425,7 @@
       border-radius: 50%;
       background: var(--hover);
       color: var(--texto-suave);
-      font: 18px/1 system-ui, sans-serif;
+      font: 18px/1 var(--fuente);
       z-index: 1;
     }
 
@@ -574,12 +580,18 @@
     /* Paraderos y horarios (DTPR) */
     /* Ícono de paradero: letrero blanco con un bus (crece al acercarse) */
     .icono-paradero { display: grid; place-items: center; width: 100%; height: 100%; box-sizing: border-box;
-      border: 1.5px solid #1f2937; border-radius: 4px; background: #fff; color: #1f2937; font-size: calc(var(--t, 16px) * 0.58);
+      border: 1.5px solid var(--oscuro); border-radius: 4px; background: #fff; color: var(--oscuro); font-size: calc(var(--t, 16px) * 0.58);
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); transition: transform 0.12s; }
-    .marcador-paradero:hover .icono-paradero { transform: scale(1.18); background: #1f2937; color: #fff; }
+    .franja-paradero { position: absolute; left: -1px; right: -1px; top: calc(100% + 2px); display: flex; height: 4px; overflow: hidden;
+      border-radius: 2px; box-shadow: 0 0 0 1px #fff, 0 1px 2px rgba(0, 0, 0, 0.3); pointer-events: none; }
+    .franja-paradero i { flex: 1; }
+    /* Tooltip del paradero (todo oscuro): las líneas que se detienen ahí, con su etiqueta de color */
+    .tb-cabecera small.tt-lineas { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; margin-top: 3px; white-space: normal; opacity: 1; color: rgba(255, 255, 255, 0.85); }
+    .tt-lineas .chip-linea { height: 17px; min-width: 26px; padding: 0 4px; font-size: 10.5px; border-radius: 4px; }
+    .marcador-paradero:hover .icono-paradero { transform: scale(1.18); background: var(--oscuro); color: #fff; }
     /* Botón "Dónde estoy" (esquina superior derecha del mapa) */
     .control-yo { display: grid; place-items: center; width: 42px; height: 42px; border: none; border-radius: 10px; background: #fff;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.2); color: #1f2937; font-size: 17px; cursor: pointer; }
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2); color: var(--oscuro); font-size: 17px; cursor: pointer; }
     .control-yo:hover { color: var(--acento); }
     .leaflet-top.leaflet-right > .leaflet-control { transition: opacity .2s; }
     .leaflet-top.leaflet-right > .control-tapado { opacity: 0; pointer-events: none; }
@@ -588,7 +600,7 @@
     @keyframes girar-yo { to { transform: rotate(360deg); } }
     .punto-yo { box-sizing: border-box; width: 18px; height: 18px; border: 3px solid #fff; border-radius: 50%; background: #2563eb; box-shadow: 0 0 0 0 rgba(37,99,235,0.5), 0 1px 4px rgba(0,0,0,0.4); animation: pulso-yo 2s ease-out infinite; }
     @keyframes pulso-yo { 0% { box-shadow: 0 0 0 0 rgba(37,99,235,0.5), 0 1px 4px rgba(0,0,0,0.4); } 70%, 100% { box-shadow: 0 0 0 14px rgba(37,99,235,0), 0 1px 4px rgba(0,0,0,0.4); } }
-    .aviso-yo-mapa { max-width: 230px; padding: 8px 10px; border-radius: 10px; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.2); font: 12.5px system-ui, sans-serif; color: var(--texto); }
+    .aviso-yo-mapa { max-width: 230px; padding: 8px 10px; border-radius: 10px; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.2); font: 12.5px var(--fuente); color: var(--texto); }
 
     /* Tiempo real (Worker buses-copiapo → app Red Regional, DTPR) */
     .tiempo-real { margin-top: 10px; padding-top: 8px; border-top: 2px solid var(--borde); }
@@ -614,10 +626,10 @@
     .leaflet-popup.popup-tarjeta a.leaflet-popup-close-button:hover { background: rgba(0,0,0,0.32); color: #fff; }
     /* El cuerpo se desplaza dentro de la tarjeta; la banda con el nombre queda siempre a la vista */
     .leaflet-popup.popup-tarjeta .tb-cuerpo { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin; }
-    .tarjeta { font: 12.5px system-ui, -apple-system, 'Segoe UI', sans-serif; color: #1f2937; }
+    .tarjeta { font: 12.5px var(--fuente); color: var(--oscuro); }
     .tarjeta .tb-cabecera { padding-right: 36px; }
     .tarjeta .tb-cuerpo { display: block; padding: 8px 12px 10px; }
-    .tarjeta .tb-icono { display: grid; place-items: center; width: 30px; height: 26px; border-radius: 6px; background: rgba(255,255,255,0.95); color: #1f2937; font-size: 13px; }
+    .tarjeta .tb-icono { display: grid; place-items: center; width: 30px; height: 26px; border-radius: 6px; background: rgba(255,255,255,0.95); color: var(--oscuro); font-size: 13px; }
     .tarjeta .dato { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--borde); }
     .tarjeta .dato:last-child { border-bottom: none; }
     .tarjeta .dato span:first-child { color: #64748b; }
@@ -629,14 +641,14 @@
     /* Tarjeta al pasar el mouse sobre un bus en vivo */
     .leaflet-tooltip.tooltip-bus-vivo { padding: 0; border: none; border-radius: 12px; background: #fff; box-shadow: 0 6px 20px rgba(0,0,0,0.22); overflow: hidden; }
     .leaflet-tooltip.tooltip-bus-vivo::before { border-top-color: #fff; }
-    .tarjeta-bus { min-width: 190px; font: 12.5px system-ui, -apple-system, 'Segoe UI', sans-serif; color: #1f2937; }
+    .tarjeta-bus { min-width: 190px; font: 12.5px var(--fuente); color: var(--oscuro); }
     .tb-cabecera { display: flex; align-items: center; gap: 9px; padding: 8px 12px; color: #fff; }
     .tb-cabecera b { display: block; font-size: 13px; line-height: 1.2; }
     .tb-cabecera small { display: block; font-size: 11px; opacity: 0.92; white-space: nowrap; }
-    .tb-linea { display: grid; place-items: center; min-width: 30px; height: 26px; padding: 0 5px; border-radius: 6px; background: rgba(255,255,255,0.95); color: #1f2937; font-size: 12px; font-weight: 800; }
+    .tb-linea { display: grid; place-items: center; min-width: 30px; height: 26px; padding: 0 5px; border-radius: 6px; background: rgba(255,255,255,0.95); color: var(--oscuro); font-size: 12px; font-weight: 800; }
     .tb-cuerpo { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; }
-    .tb-patente { padding: 2px 7px; border: 1.5px solid #1f2937; border-radius: 4px; background: #f8fafc; font: 700 12px ui-monospace, Consolas, monospace; letter-spacing: 0.08em; }
-    .tb-patente-mini { display: inline-block; margin-top: 6px; padding: 1px 6px; border-width: 1px; font-size: 10.5px; line-height: 1.4; color: #1f2937; white-space: nowrap; }
+    .tb-patente { padding: 2px 7px; border: 1.5px solid var(--oscuro); border-radius: 4px; background: #f8fafc; font: 700 12px ui-monospace, Consolas, monospace; letter-spacing: 0.08em; }
+    .tb-patente-mini { display: inline-block; margin-top: 6px; padding: 1px 6px; border-width: 1px; font-size: 10.5px; line-height: 1.4; color: var(--oscuro); white-space: nowrap; }
     .tb-hace { font-size: 11px; color: #64748b; white-space: nowrap; }
     .tb-hace.fresco { color: #16a34a; }
     /* Bus en vivo: visto desde arriba, girado según su rumbo; etiqueta de la línea fija encima */
@@ -650,7 +662,7 @@
     .bus-vivo.sin-rumbo .punta { display: none; }
     .bus-vivo.elegido .punta { top: -11px; }
     .bus-vivo .bus-etiqueta { position: absolute; left: 50%; bottom: calc(100% + 7px); transform: translateX(-50%); padding: 0 5px; border: 1.5px solid #fff; border-radius: 999px;
-      background: var(--c); color: #fff; font: 700 10px/14px system-ui, sans-serif; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,0.35); pointer-events: none; }
+      background: var(--c); color: #fff; font: 700 10px/14px var(--fuente); white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,0.35); pointer-events: none; }
     /* Bus elegido desde "Mapa" en la ficha del paradero */
     .bus-vivo.elegido .giro svg { transform: scale(1.25); }
     .bus-vivo.elegido::before { content: ''; position: absolute; inset: -6px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--c) 35%, transparent) 0 55%, transparent 72%); pointer-events: none; }
@@ -666,8 +678,8 @@
     .leaflet-control-attribution.atrib-compacta.abierta { margin: 0 6px 6px 0; border-radius: 8px; }
     /* Tarjeta de buses en ruta: abajo al centro del área libre del mapa (en celular, encima del panel) */
     .aviso-vivo { position: absolute; z-index: 1000; bottom: 28px; left: 50%; transform: translateX(-50%); width: max-content; max-width: min(460px, calc(100% - 24px));
-      display: flex; align-items: center; gap: 10px; padding: 9px 9px 9px 12px; border-radius: 14px; border-left: 6px solid var(--c, #1f2937);
-      background: #fff; box-shadow: 0 6px 22px rgba(0,0,0,0.22); font: 13px system-ui, sans-serif; animation: aviso-entra .25s ease-out; }
+      display: flex; align-items: center; gap: 10px; padding: 9px 9px 9px 12px; border-radius: 14px; border-left: 6px solid var(--c, var(--oscuro));
+      background: #fff; box-shadow: 0 6px 22px rgba(0,0,0,0.22); font: 13px var(--fuente); animation: aviso-entra .25s ease-out; }
     .aviso-vivo[hidden] { display: none; }
     body:not(.panel-oculto) .aviso-vivo { left: calc(50% + 151px); max-width: min(460px, calc(100% - 340px)); }   /* junto al panel lateral */
     .av-chips { display: flex; flex-wrap: wrap; gap: 4px; flex: none; max-width: 45%; }
@@ -698,9 +710,27 @@
     .fila-paradero:first-of-type { margin-top: 8px; }
     .fila-paradero small { color: var(--texto-suave); }
     .pie-paradero { margin-top: 8px; font-size: 11px; color: var(--texto-suave); }
-    .hoy-cabecera { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; font-size: 12.5px; }
-    .horario-fila { display: grid; grid-template-columns: 38px 1fr 12px; gap: 8px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--borde); font-size: 12px; font-variant-numeric: tabular-nums; }
-    .horario-fila small { display: block; color: var(--texto-suave); }
+    .hoy-cabecera { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; font-size: 13px; }
+    .hoy-servicio { padding: 2px 9px; border-radius: 999px; background: #dcfce7; color: #166534; font-size: 11.5px; font-weight: 600; }
+    .hoy-servicio.ninguna { background: #f3f4f6; color: var(--texto-suave); }
+    /* Eje de horas, alineado con las barras de cada fila (mismas columnas) */
+    .hoy-eje, .horario-fila { display: grid; grid-template-columns: 38px 1fr 12px; gap: 10px; }
+    .hoy-eje > div { position: relative; height: 16px; }
+    .hoy-eje i { position: absolute; top: 0; translate: -50% 0; font-style: normal; font-size: 10px; color: #94a3b8; font-variant-numeric: tabular-nums; }
+    .hoy-eje i:last-child:not(.eje-ahora) { translate: -100% 0; }
+    .hoy-eje .eje-ahora { z-index: 1; padding: 0 4px; border-radius: 4px; background: var(--oscuro); color: #fff; font-weight: 600; }
+    .horario-fila { align-items: center; padding: 8px 0; border-bottom: 1px solid var(--borde); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .horario-fila:last-of-type { border-bottom: none; }
+    .hf-cuerpo { min-width: 0; }
+    .hf-destino { font-size: 12.5px; font-weight: 600; line-height: 1.3; }
+    .hf-barras { position: relative; display: flex; flex-direction: column; gap: 2px; margin: 6px 0 5px; }
+    .hf-pista { position: relative; height: 5px; border-radius: 3px; background: #eef0f3; }
+    .hf-tramo { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--c); }
+    .hf-tramo.regreso { background: color-mix(in srgb, var(--c) 75%, #000); }
+    .hf-ahora { position: absolute; top: -3px; bottom: -3px; width: 2px; translate: -50% 0; border-radius: 1px; background: var(--oscuro); box-shadow: 0 0 0 1.5px #fff; }
+    .hf-horas { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 11px; color: var(--texto-suave); }
+    .hf-horas b { font-weight: 600; color: var(--texto); }
+    .horario-fila.sin-servicio { opacity: 0.6; }
     .punto-estado { width: 10px; height: 10px; border-radius: 50%; background: #cbd5e1; }
     .punto-estado.activo { background: #16a34a; box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.2); }
     .selector-modo-cob { display: flex; margin: 0 0 10px; border: 1px solid var(--borde); border-radius: 8px; overflow: hidden; }
@@ -1430,8 +1460,11 @@
       color: #aaa;
     }
 
-    /* Unidades Vecinales desactivadas: polígonos invisibles y sin reaccionar al mouse; los nombres siguen */
-    #map.uv-inactivas .leaflet-pane_uv-pane path { stroke-opacity: 0 !important; fill-opacity: 0 !important; pointer-events: none !important; }
+    /* Sectores (Unidades Vecinales) desactivados: contorno punteado y relleno, ambos muy suaves, y los nombres;
+       sin reacción al mouse (ni ficha ni resaltado). Al activar la capa vuelve todo.
+       La regla del sector filtrado va después y pesa lo mismo: gana en ambos estados de la capa. */
+    #map.uv-inactivas .leaflet-pane_uv-pane path { stroke: #64748b !important; stroke-opacity: 0.35 !important; stroke-width: 1px !important; stroke-dasharray: 5 4; fill: #94a3b8 !important; fill-opacity: 0.06 !important; pointer-events: none !important; }
+    #map .leaflet-pane_uv-pane path.uv-filtrada { fill: #2563eb !important; fill-opacity: 0.16 !important; stroke: #2563eb !important; stroke-opacity: 0.85 !important; stroke-width: 2px !important; stroke-dasharray: none; }
 
     .label-uv {
       background: transparent;
@@ -1503,6 +1536,134 @@
       }
 
     /* ======================
+       PANEL CON EL ESTILO DE LAS TARJETAS DEL MAPA
+       (cabecera oscura como la ficha de paradero, secciones en recuadros, etiquetas de línea)
+       ====================== */
+    #panel { background: #f3f4f6; border-radius: 14px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.2); }
+    .panel-header { padding: 12px 10px 12px 14px; border-bottom: none; background: var(--oscuro); color: #fff; }
+    .panel-header p { color: rgba(255, 255, 255, 0.72); }
+    .panel-icono { width: 34px; height: 34px; border-radius: 8px; background: rgba(255, 255, 255, 0.95); color: var(--oscuro); }
+    .panel-header .boton-icono { color: rgba(255, 255, 255, 0.85); }
+    .panel-header .boton-icono:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+    .buscador { padding: 12px 14px; border-bottom: none; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
+    .panel-contenido { display: flex; flex-direction: column; gap: 10px; padding: 10px; }
+    .seccion, .seccion:last-child { border-bottom: none; border-radius: 12px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); overflow: hidden; }
+    .seccion-titulo { padding: 11px 14px; color: var(--texto); letter-spacing: 0.05em; }
+    .seccion-titulo:hover { background: var(--hover); }
+    .seccion:not(.cerrada) .seccion-titulo { border-bottom: 1px solid var(--borde); margin-bottom: 8px; }
+    .seccion-cuerpo { padding: 0 14px 12px; }
+
+    /* Tooltip propio: oscuro y redondeado como las tarjetas del mapa, con su flechita */
+    .tip { position: fixed; z-index: 5000; max-width: 240px; padding: 6px 10px; border-radius: 8px; background: var(--oscuro); color: #fff;
+      font: 500 12px/1.35 var(--fuente); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); pointer-events: none;
+      opacity: 0; translate: 0 3px; transition: opacity .12s, translate .12s; }
+    .tip.abajo { translate: 0 -3px; }
+    .tip.visible { opacity: 1; translate: 0 0; }
+    .tip::after { content: ''; position: absolute; left: var(--flecha, 50%); top: 100%; translate: -50% 0;
+      border: 5px solid transparent; border-top-color: var(--oscuro); }
+    .tip.abajo::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: var(--oscuro); }
+
+    /* Pestañas Buscar lugar / Cómo llegar: la activa en oscuro, como los interruptores */
+    .modo { transition: background-color .15s, color .15s; }
+    .modo.activo { background: var(--oscuro); color: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2); }
+    .modo:not(.activo):hover { background: rgba(255, 255, 255, 0.7); color: var(--texto); }
+    .modo:focus-visible { outline-offset: 2px; }
+
+    /* Cómo llegar: origen y destino en una sola tarjeta, unidos por una línea punteada (A → B) */
+    .viaje-campos { gap: 8px; }
+    .viaje-filas { position: relative; gap: 0; padding: 3px 0; border: 1px solid var(--borde); border-radius: 12px; background: #fff;
+      transition: border-color .15s, box-shadow .15s; }
+    .viaje-filas:focus-within { border-color: var(--acento); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); }
+    .viaje-filas::before { content: ''; position: absolute; left: 20px; top: 30px; bottom: 30px; border-left: 2px dotted #cbd5e1; pointer-events: none; }
+    .viaje-fila { gap: 6px; padding: 0 4px 0 10px; }
+    .viaje-fila .buscador-campo, .viaje-fila .buscador-campo:focus-within { padding-left: 4px; border: none; border-radius: 0; background: transparent; box-shadow: none; }
+    .viaje-filas .viaje-fila:first-child .buscador-campo { border-bottom: 1px solid var(--borde); }
+    .viaje-fila .pin-viaje { position: relative; z-index: 1; width: 20px; height: 20px; font-size: 10.5px; box-shadow: 0 0 0 3px #fff; }   /* solo en el panel, no en los pines del mapa */
+    .viaje-fila .boton-limpiar { font-size: 14px; color: #94a3b8; }
+    .viaje-fila .boton-limpiar:hover { color: var(--texto); }
+    .viaje-filas .buscador-resultados { margin: 2px 8px 6px 36px; }
+    .boton-invertir { width: 36px; height: 36px; border-radius: 50%; background: #f3f4f6; color: var(--texto); font-size: 14px; transition: background-color .15s, color .15s, transform .25s; }
+    .boton-invertir:hover { background: var(--oscuro); color: #fff; }
+    .boton-invertir:active { transform: rotate(180deg); }
+    /* Líneas: la etiqueta de color es el botón. Encendida en su color; apagada en gris.
+       La casilla sigue ahí (estado, teclado y lectores de pantalla), pero invisible. */
+    #lista-lineas { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .grilla-lineas .opcion { position: relative; padding: 0; }
+    .grilla-lineas .opcion input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    .grilla-lineas .chip-linea { width: 100%; min-width: 0; height: 30px; border-radius: 8px; font-size: 12.5px; transition: background-color .15s, color .15s, transform .1s, box-shadow .15s; }
+    .grilla-lineas .opcion:hover .chip-linea { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18); }
+    .grilla-lineas .opcion:active .chip-linea { transform: scale(0.95); }
+    .grilla-lineas input:not(:checked) + .chip-linea { background: #eef0f3 !important; color: #9ca3af !important; text-shadow: none !important; box-shadow: inset 0 0 0 1.5px #d6d9de; }
+    .grilla-lineas input:focus-visible + .chip-linea { outline: 2px solid var(--acento); outline-offset: 2px; }
+    /* Selector de unidad vecinal: campo con ícono y flecha propios (el desplegable sigue siendo el del sistema,
+       que en el celular abre su selector nativo) y, al elegir una UV, un resumen con sus líneas */
+    .campo-uv { position: relative; display: flex; align-items: center; }
+    .selector-uv { appearance: none; -webkit-appearance: none; height: 40px; padding: 0 34px 0 36px; border-radius: 10px; background: #f9fafb;
+      font-weight: 500; text-overflow: ellipsis; transition: border-color .15s, box-shadow .15s, background-color .15s; }
+    .selector-uv:hover { border-color: #cbd5e1; background: #fff; }
+    .selector-uv:focus { outline: none; border-color: var(--acento); background: #fff; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); }
+    .campo-uv-icono { position: absolute; left: 13px; font-size: 13px; color: #4a90c2; pointer-events: none; }
+    .campo-uv-flecha { position: absolute; right: 13px; font-size: 11px; color: var(--texto-suave); pointer-events: none; }
+    .campo-uv.activo .selector-uv { border-color: var(--oscuro); background: #fff; font-weight: 600; }
+    .campo-uv.activo .campo-uv-icono { color: var(--oscuro); }
+    .uv-resumen { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #f3f4f6; animation: aviso-entra-movil .2s ease-out; }
+    .uv-resumen-titulo { font-size: 12px; color: var(--texto-suave); }
+    .uv-resumen-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .uv-resumen-chips .chip-linea { height: 24px; min-width: 34px; border-radius: 6px; }
+    .uv-quitar { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 6px 12px; border: none; border-radius: 999px;
+      background: #fff; box-shadow: inset 0 0 0 1px var(--borde); font: inherit; font-size: 12px; font-weight: 600; color: var(--texto); cursor: pointer; }
+    .uv-quitar:hover { background: var(--oscuro); color: #fff; box-shadow: none; }
+    /* Lista desplegada con el estilo del sitio: select personalizable (Chrome/Edge 135+, también en Android).
+       Los navegadores que no lo soportan muestran su lista normal, que funciona igual. */
+    @supports (appearance: base-select) {
+      .selector-uv, .selector-uv::picker(select) { appearance: base-select; }
+      .selector-uv { display: flex; align-items: center; }
+      .selector-uv::picker-icon { display: none; }                 /* ya tiene su propia flecha */
+      .selector-uv::picker(select) { margin-top: 6px; padding: 6px; border: none; border-radius: 12px; background: #fff; font: inherit;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.06); max-height: min(360px, 55dvh); overflow-y: auto;
+        opacity: 0; translate: 0 -4px; transition: opacity .15s, translate .15s, overlay .15s allow-discrete, display .15s allow-discrete; }
+      .selector-uv:open::picker(select) { opacity: 1; translate: 0 0; }
+      @starting-style { .selector-uv:open::picker(select) { opacity: 0; translate: 0 -4px; } }
+      .selector-uv option { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--texto); cursor: pointer; }
+      .selector-uv option:hover, .selector-uv option:focus-visible { outline: none; background: var(--hover); }
+      .selector-uv option:first-child { margin-bottom: 4px; color: var(--texto-suave); box-shadow: 0 1px 0 var(--borde); border-radius: 8px 8px 0 0; }
+      .selector-uv option::checkmark { order: 1; margin-left: auto; content: '✓'; font-weight: 700; }
+      .selector-uv option:checked { background: var(--oscuro); color: #fff; font-weight: 600; }
+    }
+    @media (max-width: 768px) {
+      .selector-uv { height: 46px; }
+      @supports (appearance: base-select) {
+        .selector-uv option { padding: 11px 12px; font-size: 14.5px; }   /* filas cómodas para el dedo */
+      }                 /* zona táctil cómoda; la letra de 16px evita el zoom de iPhone */
+      .uv-quitar { padding: 9px 14px; font-size: 13px; }
+      .uv-resumen-chips .chip-linea { height: 28px; min-width: 38px; }
+    }
+    /* Capas: filas con ícono en recuadro de su color, nombre e interruptor (apagada: todo en gris) */
+    .capa-fila { gap: 10px; padding: 7px 0; }
+    .capa-fila + .capa-fila { border-top: 1px solid var(--borde); }
+    .capa-icono { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 9px;
+      background: color-mix(in srgb, var(--color-capa) 13%, #fff); transition: background-color .2s; }
+    .capa-icono .icono-capa { width: auto; font-size: 14px; }
+    .capa-texto { flex: 1; min-width: 0; font-weight: 500; transition: color .2s; }
+    .capa-texto .nota { display: block; margin: 1px 0 0; font-size: 11px; font-weight: 400; }
+    .capa-fila:has(input:not(:checked)) .capa-icono { background: #f3f4f6; }
+    .capa-fila:has(input:not(:checked)) .icono-capa { color: #c4c9d0; }
+    .capa-fila:has(input:not(:checked)) .capa-texto { color: var(--texto-suave); }
+    /* "Todas las líneas": interruptor oscuro como la cabecera; a medio camino si hay solo algunas */
+    .interruptor-fila { position: relative; justify-content: space-between; gap: 10px; font-weight: normal; }
+    .interruptor-fila input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    .it-texto b { display: block; font-size: 13.5px; }
+    .it-texto small { display: block; margin-top: 1px; font-size: 11.5px; color: var(--texto-suave); }
+    .interruptor { position: relative; flex: none; width: 42px; height: 24px; border-radius: 999px; background: #d1d5db; transition: background-color .2s; }
+    .interruptor::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: transform .2s ease; }
+    .interruptor-fila input:checked + .interruptor { background: var(--oscuro); }
+    .interruptor-fila input:checked + .interruptor::after { transform: translateX(18px); }
+    .interruptor-fila input:indeterminate + .interruptor { background: #9ca3af; }
+    .interruptor-fila input:indeterminate + .interruptor::after { transform: translateX(9px); }
+    .interruptor-fila input:focus-visible + .interruptor { outline: 2px solid var(--acento); outline-offset: 2px; }
+
+    /* ======================
        CELULAR: panel inferior deslizable
        ====================== */
     @media (max-width: 768px) {
@@ -1559,6 +1720,10 @@
         background: #d1d5db;
       }
 
+      /* La agarradera, del mismo color que la cabecera oscura */
+      .panel-agarre { background: var(--oscuro); }
+      .panel-agarre::before, body.panel-escondido .panel-agarre::before { background: rgba(255, 255, 255, 0.45); }
+
       /* Escondido: solo asoma la agarradera (más alta, para tocarla o deslizarla con facilidad) */
       body.panel-escondido .panel-agarre {
         height: 26px;
@@ -1567,7 +1732,7 @@
 
       body.panel-escondido .panel-agarre::before {
         width: 48px;
-        background: #9ca3af;
+        background: rgba(255, 255, 255, 0.6);
       }
 
       .panel-header {
@@ -1801,70 +1966,32 @@
 
       <section class="seccion">
         <button class="seccion-titulo" onclick="toggleSeccion(this)" aria-expanded="true">
-          Capas <i class="fa-solid fa-chevron-down chevron" aria-hidden="true"></i>
-        </button>
-        <div class="seccion-cuerpo">
-          <label class="opcion">
-            <input type="checkbox" class="check-capa" data-capa="Unidades Vecinales" onchange="toggleCapa('Unidades Vecinales', this.checked)">
-            <i class="fa-solid fa-draw-polygon icono-capa" style="--color-capa:#4a90c2" aria-hidden="true"></i>
-            Unidades Vecinales
-          </label>
-          <label class="opcion">
-            <input type="checkbox" class="check-capa" data-capa="Recorridos Buses" checked onchange="toggleCapa('Recorridos Buses', this.checked)">
-            <i class="fa-solid fa-route icono-capa" style="--color-capa:#59a14f" aria-hidden="true"></i>
-            Recorridos Buses
-          </label>
-          <label class="opcion">
-            <input type="checkbox" class="check-capa" data-capa="Paraderos" checked onchange="toggleCapa('Paraderos', this.checked)">
-            <i class="fa-solid fa-signs-post icono-capa" style="--color-capa:#1f2937" aria-hidden="true"></i>
-            Paraderos <small class="nota" id="nota-zoom-paraderos" style="margin:0 0 0 4px">(acérquese para verlos)</small>
-          </label>
-          <label class="opcion" hidden>  <!-- los recorridos del mapa ya son los oficiales -->
-            <input type="checkbox" class="check-capa" data-capa="Trazados oficiales DTPR" onchange="toggleCapa('Trazados oficiales DTPR', this.checked)">
-            <i class="fa-solid fa-bezier-curve icono-capa" style="--color-capa:#111827" aria-hidden="true"></i>
-            Trazados oficiales (DTPR)
-          </label>
-          <label class="opcion">
-            <input type="checkbox" class="check-capa" data-capa="Manzanas" checked onchange="toggleCapa('Manzanas', this.checked)">
-            <i class="fa-solid fa-city icono-capa" style="--color-capa:#e0715a" aria-hidden="true"></i>
-            Manzanas
-          </label>
-          <!-- Oculto por ahora: análisis de cobertura (ver Atlas Copiapó) -->
-          <label class="opcion" hidden>
-            <input type="checkbox" class="check-capa" data-capa="Cobertura de transporte" onchange="toggleCapa('Cobertura de transporte', this.checked)">
-            <i class="fa-solid fa-person-walking icono-capa" style="--color-capa:#1a9850" aria-hidden="true"></i>
-            Cobertura de transporte
-          </label>
-          <label class="opcion" hidden>
-            <input type="checkbox" class="check-capa" data-capa="Uso de transporte público" onchange="toggleCapa('Uso de transporte público', this.checked)">
-            <i class="fa-solid fa-bus-simple icono-capa" style="--color-capa:#2563eb" aria-hidden="true"></i>
-            Uso de transporte público
-          </label>
-        </div>
-      </section>
-
-      <section class="seccion">
-        <button class="seccion-titulo" onclick="toggleSeccion(this)" aria-expanded="true">
-          Filtrar por UV <i class="fa-solid fa-chevron-down chevron" aria-hidden="true"></i>
-        </button>
-        <div class="seccion-cuerpo">
-          <select id="filtro-uv" class="selector" onchange="filtrarPorUV(this.value); colapsarEnMovil()">
-            <option value="">Todas las UVs</option>
-          </select>
-        </div>
-      </section>
-
-      <section class="seccion">
-        <button class="seccion-titulo" onclick="toggleSeccion(this)" aria-expanded="true">
           Recorridos <i class="fa-solid fa-chevron-down chevron" aria-hidden="true"></i>
         </button>
         <div class="seccion-cuerpo">
-          <label class="opcion opcion-todas">
+          <label class="opcion opcion-todas interruptor-fila">
+            <span class="it-texto"><b>Todas las líneas</b><small id="conteo-lineas">12 de 12 en el mapa</small></span>
             <input type="checkbox" checked onchange="toggleTodasLineas(this)">
-            Mostrar todas
+            <span class="interruptor" aria-hidden="true"></span>
           </label>
           <div id="lista-lineas" class="grilla-lineas"></div>
-          <p class="nota" id="nota-sentidos" style="margin:8px 0 0">Cada línea: <b>ida</b> en su color y <b>regreso</b> en un tono más oscuro.</p>
+          <p class="nota" id="nota-sentidos" style="margin:8px 0 0">Toque una línea para mostrarla u ocultarla. En el mapa, <b>ida</b> va en su color y <b>regreso</b> en un tono más oscuro.</p>
+        </div>
+      </section>
+
+      <section class="seccion">
+        <button class="seccion-titulo" onclick="toggleSeccion(this)" aria-expanded="true">
+          Filtrar por sector <i class="fa-solid fa-chevron-down chevron" aria-hidden="true"></i>
+        </button>
+        <div class="seccion-cuerpo">
+          <div class="campo-uv">
+            <i class="fa-solid fa-draw-polygon campo-uv-icono" aria-hidden="true"></i>
+            <select id="filtro-uv" class="selector selector-uv" aria-label="Filtrar las líneas por sector" onchange="filtrarPorUV(this.value); colapsarEnMovil()">
+              <option value="">Todos los sectores</option>
+            </select>
+            <i class="fa-solid fa-chevron-down campo-uv-flecha" aria-hidden="true"></i>
+          </div>
+          <div id="uv-resumen" class="uv-resumen" aria-live="polite" hidden></div>
         </div>
       </section>
 
@@ -1874,6 +2001,57 @@
         </button>
         <div class="seccion-cuerpo">
           <div id="horarios-hoy"><p class="nota" style="margin:0">Cargando horarios…</p></div>
+        </div>
+      </section>
+
+      <section class="seccion">
+        <button class="seccion-titulo" onclick="toggleSeccion(this)" aria-expanded="true">
+          Capas <i class="fa-solid fa-chevron-down chevron" aria-hidden="true"></i>
+        </button>
+        <div class="seccion-cuerpo">
+          <label class="opcion interruptor-fila capa-fila">
+            <span class="capa-icono" style="--color-capa:#4a90c2"><i class="fa-solid fa-draw-polygon icono-capa" aria-hidden="true"></i></span>
+            <span class="capa-texto">Sectores</span>
+            <input type="checkbox" class="check-capa" data-capa="Unidades Vecinales" onchange="toggleCapa('Unidades Vecinales', this.checked)">
+            <span class="interruptor" aria-hidden="true"></span>
+          </label>
+          <label class="opcion interruptor-fila capa-fila">
+            <span class="capa-icono" style="--color-capa:#59a14f"><i class="fa-solid fa-route icono-capa" aria-hidden="true"></i></span>
+            <span class="capa-texto">Recorridos Buses</span>
+            <input type="checkbox" class="check-capa" data-capa="Recorridos Buses" checked onchange="toggleCapa('Recorridos Buses', this.checked)">
+            <span class="interruptor" aria-hidden="true"></span>
+          </label>
+          <label class="opcion interruptor-fila capa-fila">
+            <span class="capa-icono" style="--color-capa:var(--oscuro)"><i class="fa-solid fa-signs-post icono-capa" aria-hidden="true"></i></span>
+            <span class="capa-texto">Paraderos <small class="nota" id="nota-zoom-paraderos">Acérquese al mapa para verlos</small></span>
+            <input type="checkbox" class="check-capa" data-capa="Paraderos" checked onchange="toggleCapa('Paraderos', this.checked)">
+            <span class="interruptor" aria-hidden="true"></span>
+          </label>
+          <label class="opcion interruptor-fila capa-fila" hidden>  <!-- los recorridos del mapa ya son los oficiales -->
+            <span class="capa-icono" style="--color-capa:#111827"><i class="fa-solid fa-bezier-curve icono-capa" aria-hidden="true"></i></span>
+            <span class="capa-texto">Trazados oficiales (DTPR)</span>
+            <input type="checkbox" class="check-capa" data-capa="Trazados oficiales DTPR" onchange="toggleCapa('Trazados oficiales DTPR', this.checked)">
+            <span class="interruptor" aria-hidden="true"></span>
+          </label>
+          <label class="opcion interruptor-fila capa-fila">
+            <span class="capa-icono" style="--color-capa:#e0715a"><i class="fa-solid fa-city icono-capa" aria-hidden="true"></i></span>
+            <span class="capa-texto">Manzanas</span>
+            <input type="checkbox" class="check-capa" data-capa="Manzanas" checked onchange="toggleCapa('Manzanas', this.checked)">
+            <span class="interruptor" aria-hidden="true"></span>
+          </label>
+          <!-- Oculto por ahora: análisis de cobertura (ver Atlas Copiapó) -->
+          <label class="opcion interruptor-fila capa-fila" hidden>
+            <span class="capa-icono" style="--color-capa:#1a9850"><i class="fa-solid fa-person-walking icono-capa" aria-hidden="true"></i></span>
+            <span class="capa-texto">Cobertura de transporte</span>
+            <input type="checkbox" class="check-capa" data-capa="Cobertura de transporte" onchange="toggleCapa('Cobertura de transporte', this.checked)">
+            <span class="interruptor" aria-hidden="true"></span>
+          </label>
+          <label class="opcion interruptor-fila capa-fila" hidden>
+            <span class="capa-icono" style="--color-capa:#2563eb"><i class="fa-solid fa-bus-simple icono-capa" aria-hidden="true"></i></span>
+            <span class="capa-texto">Uso de transporte público</span>
+            <input type="checkbox" class="check-capa" data-capa="Uso de transporte público" onchange="toggleCapa('Uso de transporte público', this.checked)">
+            <span class="interruptor" aria-hidden="true"></span>
+          </label>
         </div>
       </section>
 
@@ -2014,7 +2192,7 @@
       });
 
       layer.bindPopup(`
-        <b>Unidad Vecinal:</b><br>
+        <b>Sector:</b><br>
         ${feature.properties.NOMBRE || 'Sin nombre'}
       `);
     }
@@ -2110,6 +2288,8 @@
         maestro.checked       = false;
         maestro.indeterminate = true;
       }
+      const conteo = document.getElementById('conteo-lineas');
+      if (conteo) conteo.textContent = activas === 0 ? 'Ninguna en el mapa' : `${activas} de ${total} en el mapa`;
       actualizarParaderos();   // los paraderos siguen a las líneas visibles
       actualizarBusesFiltro(); // y, con pocas líneas filtradas, sus buses en vivo
       sincronizarFlechas();    // y las flechas de sentido de las líneas filtradas
@@ -2271,8 +2451,41 @@
         });
     }
 
+    // Resumen bajo el selector de UV: qué líneas pasan por ella y un botón para quitar el filtro
+    // El sector filtrado se marca en el mapa con más relleno y borde (con la capa encendida o apagada)
+    function marcarSectorFiltrado(nombreUV) {
+      const capaUV = overlays['Unidades Vecinales'];
+      if (!capaUV) return;
+      capaUV.eachLayer(l => {
+        const el = l.getElement && l.getElement();
+        const es = !!nombreUV && l.feature && l.feature.properties.NOMBRE_UV === nombreUV;
+        if (el) el.classList.toggle('uv-filtrada', es);
+        if (es && map.hasLayer(l)) l.bringToFront();
+      });
+    }
+    function pintarResumenUV(nombreUV, lineas) {
+      marcarSectorFiltrado(nombreUV);
+      const caja = document.getElementById('uv-resumen'), campo = document.querySelector('.campo-uv');
+      if (campo) campo.classList.toggle('activo', !!nombreUV);
+      if (!caja) return;
+      caja.hidden = !nombreUV;
+      if (!nombreUV) { caja.innerHTML = ''; return; }
+      const orden = [...lineas].sort((a, b) => parseInt(a.replace(/\D/g, '')) - parseInt(b.replace(/\D/g, '')));
+      caja.innerHTML = `<div class="uv-resumen-titulo">${orden.length
+          ? `${orden.length === 1 ? 'Pasa 1 línea' : `Pasan ${orden.length} líneas`} por este sector`
+          : 'Ninguna línea pasa por este sector'}</div>
+        ${orden.length ? `<div class="uv-resumen-chips">${orden.map(l => chipLineaParadero(l, 'L' + l.replace(/\D/g, ''))).join('')}</div>` : ''}
+        <button type="button" class="uv-quitar"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Quitar filtro</button>`;
+      caja.querySelector('.uv-quitar').onclick = () => {
+        const sel = document.getElementById('filtro-uv');
+        sel.value = '';
+        filtrarPorUV('');
+      };
+    }
+
     function filtrarPorUV(nombreUV) {
 
+      pintarResumenUV(null);
       if (!nombreUV) {
         // Restaurar todas las líneas
         Object.entries(capasLineas).forEach(([nombre, layers]) => {
@@ -2325,6 +2538,7 @@
 
       // actualizarCheckboxes(true)
       sincronizarMaestro();
+      pintarResumenUV(nombreUV, lineasQueIntersectan);
       return;
     }
 
@@ -2442,7 +2656,7 @@
         colorHover: '#c1e7ff',
         pane: 'pane_uv',
         popup: feature => `
-          <b>Unidad Vecinal</b><br>
+          <b>Sector</b><br>
           ${feature.properties.NOMBRE_UV || 'Sin nombre'}
         `
       },
@@ -3189,10 +3403,9 @@
     document.getElementById('lista-lineas').innerHTML =
       Object.entries(coloresLineas)
         .map(([nombre, color]) => `
-          <label class="opcion">
-            <input type="checkbox" class="check-linea" checked onchange="toggleLinea('${nombre}')">
-            <span class="muestra-linea" style="background:${color}"></span>
-            ${nombre}
+          <label class="opcion" title="${nombre}">
+            <input type="checkbox" class="check-linea" checked onchange="toggleLinea('${nombre}')" aria-label="${nombre}">
+            ${chipLineaParadero(nombre, 'L' + nombre.replace(/\D/g, ''))}
           </label>
         `)
         .join('');
@@ -3341,7 +3554,7 @@
           </div>` : ''}
         ${modoCobertura === 'par' && t.p_menos_200 != null ? `<p class="nota" style="margin:8px 0 0">Medido hasta el recorrido, el ${formatoPct(t.menos_200, t.poblacion)} vive a menos de 200 m:
           los paraderos acercan un poco menos de lo que parece en el mapa.</p>` : ''}
-        <div class="etiqueta-seccion">UV prioritarias <span>· usuarios de bus lejos de ${hasta}</span></div>
+        <div class="etiqueta-seccion">Sectores prioritarios <span>· usuarios de bus lejos de ${hasta}</span></div>
         <ol class="ranking">${ranking}</ol>
         <button id="btn-cobertura" class="boton-secundario" aria-pressed="false"
                 onclick="mostrarCobertura(!document.querySelector('.check-capa[data-capa=&quot;Cobertura de transporte&quot;]').checked)"></button>
@@ -3390,7 +3603,7 @@
     function chipLineaParadero(linea, texto) {
       const c = coloresLineas[linea] || '#666666', [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
       const claro = (0.299 * r + 0.587 * g + 0.114 * b) > 160;
-      return `<span class="chip-linea" style="background:${c};color:${claro ? '#1f2937' : '#fff'};text-shadow:none">${texto}</span>`;
+      return `<span class="chip-linea" style="background:${c};color:${claro ? 'var(--oscuro)' : '#fff'};text-shadow:none">${texto}</span>`;
     }
     const DIAS_SEMANA = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
     const fechaClave = d => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
@@ -3547,7 +3760,7 @@
     let relojAviso = null;
     function quitarAviso() { avisoVivo.hidden = true; clearInterval(relojAviso); }
     // chips: etiquetas de línea · titulo / detalle: HTML ya escapado · conReloj: cuenta regresiva a la próxima actualización
-    function pintarAviso({ color = '#1f2937', chips = '', titulo = '', detalle = '', conReloj = false, alCerrar = () => ocultarBusesEnRuta() }) {
+    function pintarAviso({ color = 'var(--oscuro)', chips = '', titulo = '', detalle = '', conReloj = false, alCerrar = () => ocultarBusesEnRuta() }) {
       avisoVivo.hidden = false;
       avisoVivo.style.setProperty('--c', color);
       avisoVivo.innerHTML = `${chips ? `<div class="av-chips">${chips}</div>` : ''}
@@ -3851,7 +4064,7 @@
       if (patenteElegida) dibujarTramo(elegidoFiltro, null);
       const sinDatos = resultados.length && fallas === resultados.length, total = items.length;
       pintarAviso({
-        color: lineas.length === 1 ? coloresLineas[lineas[0]] || '#1f2937' : '#1f2937',
+        color: lineas.length === 1 ? coloresLineas[lineas[0]] || 'var(--oscuro)' : 'var(--oscuro)',
         chips: lineas.map(l => chipLineaParadero(l, `${codigoLinea(l)} · ${conteo[codigoLinea(l)] || 0}`)).join(''),
         titulo: sinDatos ? 'Sin tiempo real por ahora' : (lineas.length === 1 ? escaparHTML(lineas[0]) + ' en vivo' : 'Líneas filtradas en vivo'),
         detalle: sinDatos ? 'No se pudo consultar; se reintentará.' : `${total} ${total === 1 ? 'bus en ruta' : 'buses en ruta'}, en ambos sentidos`,
@@ -4025,7 +4238,7 @@
           <span>${escaparHTML(sentido)} → ${escaparHTML(destino)}<br><small>${h ? `Hoy ${h.inicio} – ${h.fin}` : 'Sin servicio hoy'}</small> ${estadoBus(h)}</span></div>`;
       }).join('');
       return `<div class="tarjeta ficha-paradero">
-        <div class="tb-cabecera" style="background:#1f2937">
+        <div class="tb-cabecera" style="background:var(--oscuro)">
           <span class="tb-icono"><i class="fa-solid fa-bus-simple"></i></span>
           <span><b>${escaparHTML(p.n)}</b><small>Paradero ${escaparHTML(p.c)} · hoy: ${escaparHTML(nombreTipoDia(tipoDia()).toLowerCase())}</small></span>
         </div>
@@ -4051,6 +4264,10 @@
         : Object.entries(capasLineas).filter(([, ls]) => ls.some(l => map.hasLayer(l))).map(([n]) => n);
       const todas = !visibles.length || visibles.length === Object.keys(capasLineas).length;
       const codigos = new Set(visibles.map(n => 'L' + n.replace(/\D/g, '')));
+      // En la franja de cada paradero, solo los colores de las líneas a la vista (una regla CSS, sin rehacer íconos)
+      const estiloFranjas = document.getElementById('estilo-franjas') || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'estilo-franjas' }));
+      estiloFranjas.textContent = todas ? '' : Object.keys(capasLineas).map(n => 'L' + n.replace(/D/g, ''))
+        .filter(c => !codigos.has(c)).map(c => `.franja-paradero i[data-l="${c}"]{display:none}`).join('');
       marcadoresParaderos.forEach(m => {
         const mostrar = todas || m.feature.properties.r.some(rs => codigos.has(rs.split('|')[0]));
         if (mostrar && !capaParaderos.hasLayer(m)) capaParaderos.addLayer(m);
@@ -4063,26 +4280,54 @@
     map.on('zoomend', actualizarParaderos);
 
     // Sección "Horarios de hoy": estado de cada línea y diferencias con los trazados oficiales
+    // Sección "Horarios de hoy": cada línea con sus destinos, una barra del día (05:00–24:00) por sentido,
+    // la hora actual marcada y su estado. Se vuelve a dibujar cada minuto.
+    const EJE_INI = 5 * 60, EJE_FIN = 24 * 60;
+    const pctEje = min => Math.max(0, Math.min(100, (min - EJE_INI) / (EJE_FIN - EJE_INI) * 100));
+    function tramoDia(h) {                       // [izquierda %, ancho %]; si termina pasada la medianoche, llega al final del eje
+      const a = aMinutos(h.inicio); let b = aMinutos(h.fin);
+      if (b < a) b += 1440;
+      const i = pctEje(a);
+      return [i, Math.max(1.5, pctEje(b) - i)];
+    }
     function renderizarHorarios() {
       if (!horariosBuses) return;
       const td = tipoDia(), ahora = new Date();
+      const minAhora = ahora.getHours() * 60 + ahora.getMinutes();
+      const verAhora = minAhora >= EJE_INI && minAhora <= EJE_FIN;
+      const marcaAhora = verAhora ? `<i class="hf-ahora" style="left:${pctEje(minAhora)}%"></i>` : '';
       const filas = Object.entries(horariosBuses.lineas)
         .sort((a, b) => parseInt(a[1].codigo.slice(1)) - parseInt(b[1].codigo.slice(1)))
         .map(([linea, L]) => {
           const hs = ['Ida', 'Regreso'].map(s => [s, horarioHoy(linea, s, ahora)]).filter(([, h]) => h);
           const activo = hs.some(([, h]) => h.activo);
-          return `<div class="horario-fila" title="${hs.map(([s, h]) => `${s}: ${h.inicio} – ${h.fin}`).join(' · ')}">
+          const color = coloresLineas[linea] || '#666';
+          const barras = hs.map(([s, h]) => {
+            const [izq, ancho] = tramoDia(h);
+            return `<div class="hf-pista" title="${s}: ${h.inicio} – ${h.fin}"><i class="hf-tramo ${s === 'Regreso' ? 'regreso' : ''}" style="left:${izq}%;width:${ancho}%;--c:${color}"></i></div>`;
+          }).join('');
+          return `<div class="horario-fila ${hs.length ? '' : 'sin-servicio'}">
             ${chipLineaParadero(linea, L.codigo)}
-            <span>${hs.length ? hs.map(([s, h]) => `${s} ${h.inicio}–${h.fin}`).join(' · ') : 'Sin servicio hoy'}
-              <small>${escaparHTML(Object.values(L.sentidos).map(x => x.destino).join(' ↔ '))}</small></span>
-            <span class="punto-estado ${activo ? 'activo' : ''}" title="${activo ? 'En servicio' : 'Fuera de horario'}"></span>
+            <div class="hf-cuerpo">
+              <div class="hf-destino">${escaparHTML(Object.values(L.sentidos).map(x => x.destino).join(' ↔ '))}</div>
+              ${hs.length ? `<div class="hf-barras">${barras}${marcaAhora}</div>
+              <div class="hf-horas">${hs.map(([s, h]) => `<span><b>${s}</b> ${h.inicio}–${h.fin}</span>`).join('')}</div>`
+                : '<div class="hf-horas">Sin servicio hoy</div>'}
+            </div>
+            <span class="punto-estado ${activo ? 'activo' : ''}" title="${activo ? 'En servicio ahora' : 'Fuera de horario'}"></span>
           </div>`;
         }).join('');
+      const total = Object.keys(horariosBuses.lineas).length;
       const enServicio = Object.keys(horariosBuses.lineas).filter(l => ['Ida', 'Regreso'].some(s => (horarioHoy(l, s, ahora) || {}).activo)).length;
       document.getElementById('horarios-hoy').innerHTML = `
-        <div class="hoy-cabecera"><span><b>${escaparHTML(nombreTipoDia(td))}</b> · ${enServicio} de ${Object.keys(horariosBuses.lineas).length} líneas en servicio ahora</span></div>
+        <div class="hoy-cabecera">
+          <b>${escaparHTML(nombreTipoDia(td))}</b>
+          <span class="hoy-servicio ${enServicio ? '' : 'ninguna'}">${enServicio} de ${total} en servicio</span>
+        </div>
+        <div class="hoy-eje" aria-hidden="true"><span></span><div>${[6, 12, 18, 24].map(x => `<i style="left:${pctEje(x * 60)}%">${x}h</i>`).join('')}
+          ${verAhora ? `<i class="eje-ahora" style="left:${pctEje(minAhora)}%">${String(ahora.getHours()).padStart(2, '0')}:${String(ahora.getMinutes()).padStart(2, '0')}</i>` : ''}</div><span></span></div>
         ${filas}
-        <p class="nota">Primer y último bus de cada sentido. ${escaparHTML(horariosBuses.fuente)}</p>
+        <p class="nota">Barra superior: ida; inferior: regreso. Primer y último bus de cada sentido. ${escaparHTML(horariosBuses.fuente)}</p>
 `;
     }
 
@@ -4092,23 +4337,29 @@
         paraderosGeo = paraderos;
         // Letrero de paradero con ícono de bus; su tamaño depende del zoom
         const tamParadero = () => map.getZoom() >= 17 ? 22 : map.getZoom() >= 16 ? 18 : 15;
-        const iconoParadero = t => L.divIcon({ className: 'marcador-paradero', iconSize: [t, t], iconAnchor: [t / 2, t / 2],
-          html: `<span class="icono-paradero" style="--t:${t}px"><i class="fa-solid fa-bus-simple" aria-hidden="true"></i></span>` });
+        // Franja bajo el letrero: un tramo del color de cada línea que se detiene ahí (se arma una vez por paradero)
+        const franjaParadero = p => {
+          const cods = [...new Set(p.r.map(x => x.split('|')[0]))].sort((a, b) => parseInt(a.slice(1)) - parseInt(b.slice(1)));
+          return cods.length ? `<span class="franja-paradero">${cods.map(c => `<i data-l="${c}" style="background:${coloresLineas[lineaDeCodigo(c)] || '#666'}"></i>`).join('')}</span>` : '';
+        };
+        const iconoParadero = (t, p) => L.divIcon({ className: 'marcador-paradero', iconSize: [t, t], iconAnchor: [t / 2, t / 2],
+          html: `<span class="icono-paradero" style="--t:${t}px"><i class="fa-solid fa-bus-simple" aria-hidden="true"></i></span>${franjaParadero(p)}` });
         let tamActual = tamParadero();
         map.on('zoomend', () => {
           const t = tamParadero();
           if (t === tamActual || !capaParaderos) return;
           tamActual = t;
-          marcadoresParaderos.forEach(m => m.setIcon(iconoParadero(t)));
+          marcadoresParaderos.forEach(m => m.setIcon(iconoParadero(t, m.feature.properties)));
         });
         capaParaderos = L.geoJSON(paraderos, {
-          pointToLayer: (f, ll) => L.marker(ll, { pane: 'pane_paraderos', icon: iconoParadero(tamActual), keyboard: false, riseOnHover: true }),
+          pointToLayer: (f, ll) => L.marker(ll, { pane: 'pane_paraderos', icon: iconoParadero(tamActual, f.properties), keyboard: false, riseOnHover: true }),
           onEachFeature: (f, capa) => {
             capa.bindPopup(() => htmlParadero(f.properties), { className: 'popup-ruta popup-tarjeta', maxWidth: Math.min(330, window.innerWidth - 32), minWidth: Math.min(270, window.innerWidth - 48), autoPan: false });
             capa.on('popupopen', e => iniciarTiempoReal(f.properties.c, e.popup));
             capa.on('popupclose', detenerTiempoReal);
-            if (!ES_TACTIL) capa.bindTooltip(`<div class="tarjeta tarjeta-bus"><div class="tb-cabecera" style="background:#1f2937">
-              <span class="tb-icono"><i class="fa-solid fa-bus-simple"></i></span><span><b>${escaparHTML(f.properties.n)}</b><small>Paradero ${escaparHTML(f.properties.c)} · ${f.properties.r.map(x => x.split('|')[0]).filter((v, i, a) => a.indexOf(v) === i).join(' · ') || 'sin líneas'}</small></span></div></div>`,
+            if (!ES_TACTIL) capa.bindTooltip(`<div class="tarjeta tarjeta-bus"><div class="tb-cabecera" style="background:var(--oscuro)">
+              <span class="tb-icono"><i class="fa-solid fa-bus-simple"></i></span><span><b>${escaparHTML(f.properties.n)}</b><small class="tt-lineas">Paradero ${escaparHTML(f.properties.c)} · ${[...new Set(f.properties.r.map(x => x.split('|')[0]))].sort((a, b) => parseInt(a.slice(1)) - parseInt(b.slice(1)))
+                .map(c => chipLineaParadero(lineaDeCodigo(c), c)).join('') || 'sin líneas'}</small></span></div></div>`,
               { direction: 'top', offset: [0, -8], className: 'tooltip-bus-vivo', opacity: 1 });
           }
         });
@@ -4702,7 +4953,7 @@
               <span class="muestra-linea" style="background:${coloresLineas[l] || '#666'}"></span>${escaparHTML(l)}
               ${frec ? `<span class="frecuencia">${escaparHTML(frec.replace(/buses/i, 'buses'))}</span>` : ''}
             </button>`).join('')}</div>`
-        : '<p class="nota" style="margin:0">Ninguna línea recorre esta UV.</p>';
+        : '<p class="nota" style="margin:0">Ninguna línea recorre este sector.</p>';
 
       // --- Secciones del Censo 2024 (si cargó el resumen) ---
       let censo = '';
@@ -4761,8 +5012,8 @@
             <span class="ficha-icono"><i class="fa-solid fa-map-location-dot"></i></span>
             <div>
               <span class="ficha-tipo">${p.ficticia
-                ? 'UV ficticia <span class="insignia insignia-ficticia">creada para el análisis</span>'
-                : `Unidad Vecinal${p.CODIGO_UV ? ` · N° ${escaparHTML(p.CODIGO_UV)}` : ''}`}</span>
+                ? 'Sector agregado <span class="insignia insignia-ficticia">creado para el análisis</span>'
+                : `Sector${p.CODIGO_UV ? ` · unidad vecinal N° ${escaparHTML(p.CODIGO_UV)}` : ''}`}</span>
               <h3>${escaparHTML(p.NOMBRE_UV || 'Sin nombre')}</h3>
             </div>
           </div>
@@ -4778,7 +5029,7 @@
           ${p.ficticia ? `
           <p class="nota ficha-aviso-ficticia">
             <i class="fa-solid fa-circle-info"></i>
-            Área urbana (sectores altos y tomas) dentro de la UV rural "Copiapó Este". Se trazó a partir
+            Área urbana (sectores altos y tomas) dentro del sector rural "Copiapó Este". Se trazó a partir
             de sus manzanas del Censo 2024 para incluirla en el análisis. No tiene datos de servicios.
           </p>` : `
           <div class="viaje-seccion-titulo"><span><i class="fa-solid fa-building-columns"></i> Servicios</span></div>
@@ -4795,7 +5046,7 @@
           <p class="nota ficha-fuente">
             <i class="fa-solid fa-circle-info"></i>
             Población, movilidad, empleo, hogares y vivienda: Censo 2024 (INE), por manzana.
-            Servicios: archivo de UV. "Copiapó" = total de las UV urbanas.
+            Servicios: archivo de unidades vecinales. "Copiapó" = total de los sectores urbanos.
             Inmigrantes y pueblos originarios pueden estar subestimados (el INE oculta cifras pequeñas).
           </p>
         </div>`;
@@ -5751,6 +6002,59 @@
     // ======================
 
     cargarCapas();
+
+    // ======================
+    // TOOLTIP PROPIO (reemplaza al "title" del navegador en el panel y los controles del mapa)
+    // Al pasar el mouse se guarda el title para que el navegador no muestre el suyo, y se devuelve al salir
+    // (los lectores de pantalla lo siguen teniendo). En pantallas táctiles no aplica: no hay "pasar el mouse".
+    // ======================
+    (() => {
+      const tip = document.createElement('div');
+      tip.className = 'tip';
+      tip.setAttribute('role', 'tooltip');
+      tip.hidden = true;
+      document.body.appendChild(tip);
+      const ZONAS = '#panel [title], .leaflet-control-container [title], .aviso-vivo [title]';
+      let actual = null, demora = null;
+
+      function mostrar(el) {
+        tip.textContent = el.dataset.tip;
+        tip.hidden = false;
+        const r = el.getBoundingClientRect(), t = tip.getBoundingClientRect(), m = 8;
+        const arriba = r.top - t.height - m >= 4;                  // si no cabe arriba, va abajo
+        const x = Math.min(Math.max(4, r.left + r.width / 2 - t.width / 2), window.innerWidth - t.width - 4);
+        tip.style.left = x + 'px';
+        tip.style.top = (arriba ? r.top - t.height - m : r.bottom + m) + 'px';
+        tip.style.setProperty('--flecha', (r.left + r.width / 2 - x) + 'px');
+        tip.classList.toggle('abajo', !arriba);
+        tip.classList.add('visible');
+      }
+      function ocultar() {
+        clearTimeout(demora);
+        tip.classList.remove('visible');
+        tip.hidden = true;
+        if (actual) {                                               // devolverle su title
+          if (!actual.getAttribute('title') && actual.dataset.tip) actual.setAttribute('title', actual.dataset.tip);
+          actual = null;
+        }
+      }
+      document.addEventListener('pointerover', e => {
+        if (e.pointerType === 'touch') return;
+        // Dentro del mismo elemento (p. ej. su ícono) se mantiene: ya no tiene title, así que closest no lo hallaría
+        const el = actual && actual.contains(e.target) ? actual : e.target.closest(ZONAS);
+        if (el === actual) return;
+        ocultar();
+        if (!el || !el.getAttribute('title')) return;
+        actual = el;
+        el.dataset.tip = el.getAttribute('title');
+        el.removeAttribute('title');
+        demora = setTimeout(() => { if (actual === el) mostrar(el); }, 350);
+      });
+      document.addEventListener('pointerout', e => {
+        if (actual && !actual.contains(e.relatedTarget)) ocultar();
+      });
+      ['pointerdown', 'scroll', 'keydown'].forEach(ev => document.addEventListener(ev, ocultar, true));
+    })();
 
   </script>
 
