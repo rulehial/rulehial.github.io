@@ -1612,6 +1612,10 @@
     .ov-proximo.pronto .ov-prox-min { background: #dcfce7; color: #15803d; }
     .ov-proximo.medio .ov-prox-min { background: #fef3c7; color: #a16207; }
     .ov-proximo.lejos .ov-prox-min { background: #fee2e2; color: #b91c1c; }
+    .ov-proximo.perdido { display: block; }
+    .ov-proximo.perdido .ov-prox-min { background: #f3f4f6; color: var(--texto-suave); text-decoration: line-through; text-decoration-thickness: 2px; }
+    .ov-proximo-sub b { font-weight: 600; color: var(--texto); }
+    .ov-proximo.sin { align-items: baseline; flex-wrap: nowrap; gap: 6px; line-height: 1.4; }
     .ov-proximo.cargando, .ov-proximo.sin { color: var(--texto-suave); }
     .ov-proximo.cargando i, .ov-proximo.sin i { font-size: 11px; margin-right: 2px; }
     .ov-rapida { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 6px; background: var(--oscuro);
@@ -2860,6 +2864,10 @@
     // en vivo usan paneles de hasta 680, que tapaban el tooltip de los paraderos, de 650 por defecto)
     map.getPane('popupPane').style.zIndex = 740;
     map.getPane('tooltipPane').style.zIndex = 750;
+    // Nombres de los sectores: a la altura que tenían antes (sobre rutas y paraderos), pero bajo fichas y tooltips
+    map.createPane('pane_nombres_uv');
+    map.getPane('pane_nombres_uv').style.zIndex = 650;
+    map.getPane('pane_nombres_uv').style.pointerEvents = 'none';
 
     map.getPane('pane_flechas').style.pointerEvents = 'none';
     map.getPane('pane_tooltips').style.pointerEvents = 'none';
@@ -3211,7 +3219,8 @@
                     {
                       permanent: true,
                       direction: 'center',
-                      className: 'label-uv'
+                      className: 'label-uv',
+                      pane: 'pane_nombres_uv'
                     }
                   );
 
@@ -3719,7 +3728,7 @@
     const NOMBRE_SENTIDO = { I: 'Ida', R: 'Regreso' };
     let temporizadorTR = null, temporizadorBuses = null, busesSeleccion = null, creditoTR = false;
     map.createPane('pane_vivo');
-    map.getPane('pane_vivo').style.zIndex = 660;
+    map.getPane('pane_vivo').style.zIndex = 690;   // buses en vivo sobre todas las rutas, también la del viaje (pane_busqueda, 680)
     const capaBusesVivo = L.layerGroup().addTo(map);
 
     function acreditarTiempoReal() {
@@ -3978,7 +3987,7 @@
       if (!pat) return;
       if (patenteElegida === pat) { soltarBus(); return; }
       patenteElegida = pat;
-      [capaBusesVivo, capaBusesFiltro].forEach(marcarElegido);
+      [capaBusesVivo, capaBusesFiltro, capaBusesViaje].forEach(marcarElegido); marcarBusesViaje();
       const desdeParadero = capaBusesVivo.hasLayer(mk) && busesSeleccion ? busesSeleccion.paradero : null;
       dibujarTramo(mk, desdeParadero);
       mk.openTooltip();
@@ -3986,7 +3995,7 @@
     function soltarBus() {
       if (!patenteElegida) return;
       patenteElegida = null;
-      [capaBusesVivo, capaBusesFiltro].forEach(marcarElegido);
+      [capaBusesVivo, capaBusesFiltro, capaBusesViaje].forEach(marcarElegido); marcarBusesViaje();
       dibujarTramo(null);
     }
     map.on('click', soltarBus);                    // tocar un espacio vacío del mapa suelta el bus
@@ -5765,13 +5774,31 @@
           const deLinea = (d.predictions || []).filter(x => x.route === ruta && x.epochTime);
           const delSentido = deLinea.filter(x => x.direction === sc);
           const mios = delSentido.length ? delSentido : deLinea;
-          const minutos = mios.map(x => (x.epochTime * 1000 - ahora) / 60000).sort((a, b) => a - b);
-          const alcanza = minutos.find(m => m >= caminar - 0.5);
-          if (alcanza == null) return pintar('<i class="fa-regular fa-clock"></i> Sin buses en camino ahora', 'sin');
+          const llegadas = mios.map(x => ({ min: (x.epochTime * 1000 - ahora) / 60000, pat: x.licensePlate })).sort((a, b) => a.min - b.min);
+          const proximo = llegadas.find(x => x.min >= caminar - 0.5);
+          if (viaje.opciones === opciones) {
+            (viaje.patentesProximo ||= {})[i] = proximo ? proximo.pat : null;
+            if (i === viaje.elegida) marcarBusesViaje();
+          }
+          const alcanza = proximo ? proximo.min : null;
+          const color = coloresLineas[t.r.linea] || '#666';
+          const nomPar = `<b>${escaparHTML(t.subida.nombre)}</b>`;
+          const horaDe = min => new Date(ahora + min * 60000).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+          if (alcanza == null) {
+            // Hay un bus, pero pasa antes de que se alcance a llegar caminando: decirlo, no "sin buses"
+            const antes = llegadas.find(x => x.min >= -0.5);
+            if (antes) {
+              const ma = Math.max(0, Math.round(antes.min)), aPie = Math.max(1, Math.round(caminar));
+              return pintar(`<div class="ov-prox-fila"><div class="ov-prox-texto"><span class="ov-prox-titulo"><span class="ov-prox-icono" style="--c:${color}"><i class="fa-solid fa-bus"></i><span class="tr-vivo"></span></span>Próximo bus</span>
+                  <span class="ov-proximo-sub">Pasa por ${nomPar} a las ${horaDe(antes.min)}</span></div>
+                <span class="ov-prox-min">${ma < 1 ? '&lt;1' : ma}<small>min</small></span></div>
+                <div class="ov-consejo justo"><i class="fa-solid fa-person-running"></i><span>Pasa antes de que alcance a llegar (${aPie} min a pie). Si se apura, quizás lo toma; aún no viene otro.</span></div>`, 'perdido');
+            }
+            return pintar(`<i class="fa-regular fa-clock"></i><span>Sin buses de la ${escaparHTML('L' + t.r.linea.replace(/\D/g, ''))} en camino a ${nomPar}</span>`, 'sin');
+          }
           const m = Math.max(0, Math.round(alcanza)), nivel = m < 10 ? 'pronto' : m <= 20 ? 'medio' : 'lejos';
           const espera = Math.max(0, Math.round(alcanza - caminar)), aPie = Math.max(1, Math.round(caminar));
-          const hora = new Date(ahora + alcanza * 60000).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-          const color = coloresLineas[t.r.linea] || '#666';
+          const hora = horaDe(alcanza);
           // Mini línea de tiempo: caminata → espera en el paradero → llega el bus (largos proporcionales a los minutos)
           const linea = `<div class="ov-plan" aria-hidden="true">
               <span class="ov-plan-camina" style="flex:${aPie} 1 0"><i class="fa-solid fa-person-walking"></i>${aPie} min</span>
@@ -5781,7 +5808,7 @@
           const consejo = espera >= 3 ? `<div class="ov-consejo"><i class="fa-solid fa-lightbulb"></i><span>Puede salir en <b>${espera} min</b> y llegar justo al bus</span></div>`
             : espera < 1 ? '<div class="ov-consejo justo"><i class="fa-solid fa-person-running"></i><span>Va justo: salga ahora</span></div>' : '';
           pintar(`<div class="ov-prox-fila"><div class="ov-prox-texto"><span class="ov-prox-titulo"><span class="ov-prox-icono" style="--c:${color}"><i class="fa-solid fa-bus"></i><span class="tr-vivo"></span></span>Próximo bus</span>
-                <span class="ov-proximo-sub">Pasa por el paradero a las ${hora}</span></div>
+                <span class="ov-proximo-sub">Pasa por ${nomPar} a las ${hora}</span></div>
               <span class="ov-prox-min">${m < 1 ? '&lt;1' : m}<small>min</small></span></div>
             ${linea}${consejo}`, nivel);
         }).catch(() => pintar('<i class="fa-solid fa-signal"></i> Tiempo real no disponible', 'sin'));
@@ -5818,10 +5845,49 @@
       return pin;
     }
 
+    // ----- Buses en vivo de la opción elegida: las líneas y sentidos de sus tramos, con el próximo bus destacado -----
+    // La capa va dentro de capaViaje: al limpiar el viaje (otra búsqueda, cambiar de modo) desaparece con él.
+    const capaBusesViaje = L.layerGroup();
+    let viajeVivo = null, relojViajeVivo = null;
+    function marcarBusesViaje() {
+      const pat = patenteElegida || (viaje.patentesProximo || {})[viaje.elegida];
+      Object.values(capaBusesViaje._buses || {}).forEach(mk => {
+        const es = !!pat && mk._dato.m.licensePlate === pat;
+        mk.setZIndexOffset(es ? 1000 : 0);
+        const b = mk.getElement() && mk.getElement().querySelector('.bus-vivo');
+        if (b) b.classList.toggle('elegido', es);
+      });
+    }
+    async function pintarBusesViaje() {
+      const sel = viajeVivo;
+      if (!sel || !capaViaje.hasLayer(capaBusesViaje)) { clearInterval(relojViajeVivo); viajeVivo = null; return; }
+      const res = await Promise.all(sel.consultas.map(q =>
+        consultarTR(`/linea?ruta=${q.ruta}&sentido=${q.sc}&paradero=${encodeURIComponent(q.par)}`).then(d => ({ q, d })).catch(() => ({ q, d: null }))));
+      if (sel !== viajeVivo) return;
+      const items = [];
+      res.forEach(({ q, d }) => d && (d.machines || []).forEach(m => items.push({ m, linea: q.linea, sc: q.sc })));
+      actualizarBusesCapa(capaBusesViaje, items);
+      marcarBusesViaje();
+    }
+    function mostrarBusesViaje(o) {
+      clearInterval(relojViajeVivo);
+      const consultas = o ? o.tramos.filter(t => t.subida).map(t => ({
+        linea: t.r.linea, ruta: 'L' + t.r.linea.replace(/\D/g, ''),
+        sc: sentidoOficial(t.r.linea, t.r.props.direccion) === 'Regreso' ? 'R' : 'I', par: t.subida.cod })) : [];
+      const clave = consultas.map(q => q.ruta + q.sc + q.par).join();
+      if (!consultas.length) { viajeVivo = null; capaBusesViaje.clearLayers(); capaBusesViaje._buses = {}; return; }
+      if (!viajeVivo || viajeVivo.clave !== clave) { capaBusesViaje.clearLayers(); capaBusesViaje._buses = {}; }
+      capaBusesViaje.addTo(capaViaje);
+      viajeVivo = { consultas, clave };
+      pintarBusesViaje();
+      relojViajeVivo = setInterval(pintarBusesViaje, REFRESCO_MS);
+    }
+
     function dibujarOpcion(i, encuadrar = true) {
       capaViaje.clearLayers();
       const { origen, destino } = viaje;
       if (!origen || !destino) return;
+      mostrarBusesViaje(viaje.opciones[i]);
 
       const pinA = crearPin('origen');
       const pinB = crearPin('destino');
@@ -5904,6 +5970,7 @@
       viaje.token++;
       viaje.calculandoCalles = false;
       viaje.opciones = [];
+      viaje.patentesProximo = {};
       viaje.elegida = 0;
       viaje.caminando = 0;
       capaViaje.clearLayers();
@@ -5922,6 +5989,7 @@
       }
 
       viaje.opciones = resultado.opciones;
+      viaje.patentesProximo = {};
       viaje.usuarioEligio = false;
       if (resultado.distanciaDirecta <= 800) viaje.caminando = resultado.distanciaDirecta;
       viaje.token++;
