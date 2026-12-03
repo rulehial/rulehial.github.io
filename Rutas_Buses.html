@@ -38,6 +38,20 @@
   <meta name="twitter:description" content="Las 12 líneas de buses de Copiapó en tiempo real: próximos buses en cada paradero, cómo llegar de A a B con el próximo bus y horarios de hoy." />
   <meta name="twitter:image" content="https://rulehial.github.io/images/og-rutas-buses.jpg?v=2026-12-02" />
 
+  <!-- Google tag (gtag.js): misma propiedad que el portafolio -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-WNZ22BYLRW"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    // modo_app: "instalada" si se abre como app desde la pantalla de inicio, "navegador" si no
+    gtag('config', 'G-WNZ22BYLRW', {
+      modo_app: (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) ? 'instalada' : 'navegador'
+    });
+    // Eventos de uso del mapa (sin datos personales: nunca textos buscados ni ubicaciones)
+    function medir(evento, datos) { try { gtag('event', evento, datos || {}); } catch (e) {} }
+  </script>
+
   <!-- Tipografía: Inter (Google Fonts), con la del sistema mientras carga -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2613,6 +2627,7 @@
     }
 
     function filtrarPorUV(nombreUV) {
+      if (nombreUV) medir('filtrar_sector', { sector: nombreUV });
 
       pintarResumenUV(null);
       if (!nombreUV) {
@@ -4257,6 +4272,7 @@
         conReloj: true });
     }
     function mostrarBusesEnRuta(ruta, sentido, paradero, patente = null) {
+      medir('ver_bus_en_mapa', { linea: ruta, sentido: NOMBRE_SENTIDO[sentido] || sentido });
       clearInterval(temporizadorFiltro); capaBusesFiltro.clearLayers(); lineasFiltroVivo = []; turnoFiltro++;
       capaBusesVivo.clearLayers();                 // encuadre y destacado nuevos para el bus elegido
       patenteElegida = patente || null;
@@ -4500,7 +4516,7 @@
           pointToLayer: (f, ll) => L.marker(ll, { pane: 'pane_paraderos', icon: iconoParadero(tamActual, f.properties), keyboard: false, riseOnHover: true }),
           onEachFeature: (f, capa) => {
             capa.bindPopup(() => htmlParadero(f.properties), { className: 'popup-ruta popup-tarjeta', maxWidth: Math.min(330, window.innerWidth - 32), minWidth: Math.min(270, window.innerWidth - 48), autoPan: false });
-            capa.on('popupopen', e => iniciarTiempoReal(f.properties.c, e.popup));
+            capa.on('popupopen', e => { iniciarTiempoReal(f.properties.c, e.popup); medir('abrir_paradero', { paradero: f.properties.c }); });
             capa.on('popupclose', detenerTiempoReal);
             if (!ES_TACTIL) capa.bindTooltip(`<div class="tarjeta tarjeta-bus"><div class="tb-cabecera" style="background:var(--oscuro)">
               <span class="tb-icono"><i class="fa-solid fa-bus-simple"></i></span><span><b>${escaparHTML(f.properties.n)}</b><small class="tt-lineas">Paradero ${escaparHTML(f.properties.c)} · ${[...new Set(f.properties.r.map(x => x.split('|')[0]))].sort((a, b) => parseInt(a.slice(1)) - parseInt(b.slice(1)))
@@ -4677,6 +4693,7 @@
     }
 
     function seleccionarResultado(r) {
+      medir('buscar_lugar');
       ocultarResultados();
       inputBuscar.blur(); // en celular cierra el teclado
       colapsarEnMovil();
@@ -6096,6 +6113,8 @@
       }
 
       viaje.opciones = resultado.opciones;
+      medir('calcular_viaje', { opciones: resultado.opciones.length,
+        linea_mas_rapida: resultado.opciones.length ? resultado.opciones[0].tramos.map(t => 'L' + t.r.linea.replace(/\D/g, '')).join('>') : 'ninguna' });
       viaje.patentesProximo = {};
       viaje.usuarioEligio = false;
       if (resultado.distanciaDirecta <= 800) viaje.caminando = resultado.distanciaDirecta;
@@ -6352,18 +6371,20 @@
       if (!btn || instalada()) return;              // ya abierta como app: no se ofrece instalarla
       let pedido = null;
       window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedido = e; btn.hidden = false; });
-      window.addEventListener('appinstalled', () => { pedido = null; btn.hidden = true; ayuda.hidden = true; });
+      window.addEventListener('appinstalled', () => { pedido = null; btn.hidden = true; ayuda.hidden = true; medir('instalar_app'); });
       const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       if (esIOS) btn.hidden = false;
       btn.addEventListener('click', async e => {
         e.stopPropagation();                        // en el celular, tocar la cabecera abre/cierra el panel
         if (pedido) {
+          medir('tocar_instalar', { plataforma: 'android_o_escritorio' });
           pedido.prompt();
           const { outcome } = await pedido.userChoice;
           pedido = null;
           if (outcome === 'accepted') btn.hidden = true;
           return;
         }
+        if (ayuda.hidden) medir('tocar_instalar', { plataforma: 'iphone' });
         ayuda.hidden = !ayuda.hidden;               // iPhone: instrucciones
       });
       ayuda.querySelector('button').addEventListener('click', () => { ayuda.hidden = true; });
