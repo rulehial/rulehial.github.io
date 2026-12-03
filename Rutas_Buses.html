@@ -1664,6 +1664,18 @@
       border-radius: 8px; background: transparent; color: #fff; font: 600 12px var(--fuente); cursor: pointer; transition: background-color .15s; }
     .boton-instalar:hover { background: rgba(255, 255, 255, 0.12); }
     .boton-instalar[hidden] { display: none; }
+    .sugerir-instalar { position: fixed; z-index: 3000; left: 12px; right: 12px; bottom: calc(var(--alto-mini, 150px) + 12px);
+      display: grid; grid-template-columns: 44px 1fr; gap: 10px 12px; padding: 14px; border-radius: 18px; background: #fff;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.25); font-size: 13px; line-height: 1.4; color: var(--texto); animation: aviso-entra-movil .25s ease-out; }
+    .sugerir-instalar[hidden] { display: none; }
+    .sugerir-instalar img { border-radius: 11px; }
+    .si-texto b:first-child { display: block; margin-bottom: 2px; font-size: 14.5px; }
+    .si-texto span { color: var(--texto-suave); }
+    .si-texto span b { color: var(--texto); }
+    .si-botones { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; }
+    .si-botones button { height: 38px; padding: 0 16px; border: none; border-radius: 10px; font: 600 13.5px var(--fuente); cursor: pointer; }
+    .si-no { background: #f3f4f6; color: var(--texto); }
+    .si-si { display: inline-flex; align-items: center; gap: 7px; background: var(--oscuro); color: #fff; }
     .ayuda-instalar { position: fixed; z-index: 3000; left: 50%; bottom: 24px; translate: -50% 0; display: flex; align-items: flex-start; gap: 12px;
       width: min(360px, calc(100% - 24px)); box-sizing: border-box; padding: 12px; border-radius: 16px; background: var(--oscuro); color: #fff;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3); font-size: 13px; line-height: 1.4; animation: aviso-entra-movil .2s ease-out; }
@@ -2005,6 +2017,18 @@
   <button id="abrir-panel" class="boton-flotante" onclick="togglePanel(true)" aria-label="Mostrar panel" title="Mostrar panel"><i class="fa-solid fa-bars"></i></button>
 
   <!-- Aviso mientras se elige un punto en el mapa -->
+  <div id="sugerir-instalar" class="sugerir-instalar" role="dialog" aria-label="Instalar la app" hidden>
+    <img src="images/app-buses/icono-192.png" alt="" width="44" height="44">
+    <div class="si-texto">
+      <b>Tenga los buses a un toque</b>
+      <span>Instale <b>Buses Copiapó</b> en su pantalla de inicio: abre al tiro, a pantalla completa y sin buscar el enlace.</span>
+    </div>
+    <div class="si-botones">
+      <button type="button" class="si-no">Ahora no</button>
+      <button type="button" class="si-si"><i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i> Instalar</button>
+    </div>
+  </div>
+
   <div id="ayuda-instalar" class="ayuda-instalar" role="dialog" aria-label="Cómo instalar la app" hidden>
     <img src="images/app-buses/icono-192.png" alt="" width="40" height="40">
     <div>
@@ -6374,20 +6398,59 @@
       window.addEventListener('appinstalled', () => { pedido = null; btn.hidden = true; ayuda.hidden = true; medir('instalar_app'); });
       const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       if (esIOS) btn.hidden = false;
-      btn.addEventListener('click', async e => {
-        e.stopPropagation();                        // en el celular, tocar la cabecera abre/cierra el panel
+      // origen: 'boton' (cabecera del panel) o 'sugerencia' (tarjeta que aparece sola)
+      async function instalar(origen) {
         if (pedido) {
-          medir('tocar_instalar', { plataforma: 'android_o_escritorio' });
+          medir('tocar_instalar', { plataforma: 'android_o_escritorio', origen });
           pedido.prompt();
           const { outcome } = await pedido.userChoice;
           pedido = null;
           if (outcome === 'accepted') btn.hidden = true;
           return;
         }
-        if (ayuda.hidden) medir('tocar_instalar', { plataforma: 'iphone' });
+        if (ayuda.hidden) medir('tocar_instalar', { plataforma: 'iphone', origen });
         ayuda.hidden = !ayuda.hidden;               // iPhone: instrucciones
+      }
+      btn.addEventListener('click', e => {
+        e.stopPropagation();                        // en el celular, tocar la cabecera abre/cierra el panel
+        sugerencia.hidden = true;
+        instalar('boton');
       });
       ayuda.querySelector('button').addEventListener('click', () => { ayuda.hidden = true; });
+
+      // ----- Sugerencia de instalar: una tarjeta, solo en celular, cuando ya se usó un poco el mapa -----
+      // Aparece a los 30 s (o antes, al abrir un paradero o calcular un viaje, tras 8 s), nunca sobre una ficha
+      // abierta. Sale como máximo una vez cada 3 días; "Ahora no" la calla 14 días y a la tercera vez ya no sale.
+      const sugerencia = document.getElementById('sugerir-instalar');
+      const CLAVE = 'buses_sugerir_instalar';
+      const estado = (() => { try { return JSON.parse(localStorage.getItem(CLAVE)) || {}; } catch (e) { return {}; } })();
+      const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(estado)); } catch (e) {} };
+      const puedeSugerir = () => esMovil() && (pedido || esIOS) && !instalada() &&
+        (estado.descartes || 0) < 3 && Date.now() > (estado.hasta || 0) && Date.now() - (estado.vista || 0) > 3 * 24 * 3600 * 1000;
+      const inicio = Date.now();
+      let mostrada = false;
+      function intentarSugerir() {
+        if (mostrada || !puedeSugerir()) return;
+        if (map._popup && map.hasLayer(map._popup)) return setTimeout(intentarSugerir, 5000);   // no tapar una ficha
+        mostrada = true;
+        estado.vista = Date.now();                  // aunque no responda, no vuelve a salir en 3 días
+        guardar();
+        sugerencia.hidden = false;
+        medir('ver_sugerencia_instalar', { plataforma: esIOS ? 'iphone' : 'android_o_escritorio' });
+      }
+      setTimeout(intentarSugerir, 30000);
+      // Señales de interés: abrir un paradero o calcular un viaje (con un mínimo de 8 s en el sitio)
+      map.on('popupopen', () => setTimeout(() => { if (Date.now() - inicio > 8000) intentarSugerir(); }, 4000));
+      resultadosViaje.addEventListener('click', () => { if (Date.now() - inicio > 8000) setTimeout(intentarSugerir, 3000); }, { once: true });
+      sugerencia.querySelector('.si-si').addEventListener('click', () => { sugerencia.hidden = true; instalar('sugerencia'); });
+      sugerencia.querySelector('.si-no').addEventListener('click', () => {
+        sugerencia.hidden = true;
+        estado.descartes = (estado.descartes || 0) + 1;
+        estado.hasta = Date.now() + 14 * 24 * 3600 * 1000;
+        guardar();
+        medir('descartar_sugerencia_instalar', { veces: estado.descartes });
+      });
+      window.addEventListener('appinstalled', () => { sugerencia.hidden = true; });
     })();
 
     // ======================
