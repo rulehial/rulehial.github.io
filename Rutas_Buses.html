@@ -7,7 +7,15 @@
   <link rel="icon" href="images/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
   <link rel="icon" type="image/png" sizes="64x64" href="images/favicon-64.png">
-  <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="images/app-buses/apple-touch-icon.png">
+
+  <!-- App instalable (PWA): manifiesto, color de la barra del sistema y nombre en la pantalla de inicio -->
+  <link rel="manifest" href="rutas-buses.webmanifest">
+  <meta name="theme-color" content="#25282a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Buses Copiapó">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
 
   <title>Recorridos de Buses · Copiapó</title>
   <meta name="description" content="Mapa interactivo de las 12 líneas de buses de Copiapó: buses en tiempo real, próximos buses en cada paradero, cómo llegar de un punto a otro con el próximo bus y los horarios de hoy." />
@@ -1637,6 +1645,29 @@
     .viaje-pasos .sub b { color: var(--texto); font-weight: 600; }
     .viaje-pasos .frecuencia i { margin-right: 3px; font-size: 10.5px; }
     .codigo-par { white-space: nowrap; }
+    /* App instalable: botón en la cabecera oscura y ayuda para iPhone */
+    .boton-instalar { display: inline-flex; align-items: center; gap: 6px; height: 30px; margin-left: auto; padding: 0 10px; border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 8px; background: transparent; color: #fff; font: 600 12px var(--fuente); cursor: pointer; transition: background-color .15s; }
+    .boton-instalar:hover { background: rgba(255, 255, 255, 0.12); }
+    .boton-instalar[hidden] { display: none; }
+    .ayuda-instalar { position: fixed; z-index: 3000; left: 50%; bottom: 24px; translate: -50% 0; display: flex; align-items: flex-start; gap: 12px;
+      width: min(360px, calc(100% - 24px)); box-sizing: border-box; padding: 12px; border-radius: 16px; background: var(--oscuro); color: #fff;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3); font-size: 13px; line-height: 1.4; animation: aviso-entra-movil .2s ease-out; }
+    .ayuda-instalar[hidden] { display: none; }
+    .ayuda-instalar img { flex: none; border-radius: 10px; }
+    .ayuda-instalar > div { flex: 1; }
+    .ayuda-instalar > div > b { display: block; margin-bottom: 2px; font-size: 14px; }
+    .ayuda-instalar span { color: rgba(255, 255, 255, 0.82); }
+    .ayuda-instalar span b { color: #fff; }
+    .ayuda-instalar button { flex: none; width: 28px; height: 28px; border: none; border-radius: 50%; background: rgba(255, 255, 255, 0.14); color: #fff; cursor: pointer; }
+    @media (max-width: 768px) {
+      .ayuda-instalar { bottom: calc(var(--alto-mini, 150px) + 12px); }
+    }
+    @media (max-width: 400px) {
+      .boton-instalar span { display: none; }       /* pantallas angostas: solo el ícono */
+      .boton-instalar { padding: 0 9px; }
+    }
+
     /* Aviso "elegir en el mapa": tarjeta oscura con el pin A/B, texto en dos líneas y botón claro */
     .aviso-mapa { width: max-content; max-width: calc(100% - 32px); gap: 10px; padding: 7px 7px 7px 8px; border-radius: 14px;
       background: var(--oscuro); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); }
@@ -1960,6 +1991,15 @@
   <button id="abrir-panel" class="boton-flotante" onclick="togglePanel(true)" aria-label="Mostrar panel" title="Mostrar panel"><i class="fa-solid fa-bars"></i></button>
 
   <!-- Aviso mientras se elige un punto en el mapa -->
+  <div id="ayuda-instalar" class="ayuda-instalar" role="dialog" aria-label="Cómo instalar la app" hidden>
+    <img src="images/app-buses/icono-192.png" alt="" width="40" height="40">
+    <div>
+      <b>Instale Buses Copiapó</b>
+      <span>Toque <i class="fa-solid fa-arrow-up-from-bracket" aria-label="Compartir"></i> <b>Compartir</b> en la barra de Safari y luego <b>«Agregar a inicio»</b>.</span>
+    </div>
+    <button type="button" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
+  </div>
+
   <div id="aviso-mapa" class="aviso-mapa" role="status" hidden>
     <span id="aviso-mapa-pin" class="pin-viaje pin-a" aria-hidden="true">A</span>
     <span id="aviso-mapa-texto"></span>
@@ -1979,6 +2019,7 @@
           <p>Comuna de Copiapó</p>
         </div>
       </div>
+      <button id="btn-instalar" class="boton-instalar" type="button" hidden title="Instalar como app en este dispositivo"><i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i><span>Instalar</span></button>
       <button class="boton-icono" onclick="event.stopPropagation(); togglePanel(document.body.classList.contains('panel-oculto'))" aria-label="Ocultar o mostrar panel" title="Ocultar o mostrar panel"><i class="fa-solid fa-angles-left"></i></button>
     </header>
 
@@ -6297,6 +6338,36 @@
     // ======================
 
     cargarCapas();
+
+    // ======================
+    // APP INSTALABLE (PWA)
+    // Service worker con alcance solo en /Rutas_Buses (ver sw-buses.js). El botón "Instalar" aparece cuando el
+    // navegador permite instalar (Chrome/Edge, sobre todo Android) y en iPhone/iPad, donde muestra cómo hacerlo.
+    // ======================
+    (() => {
+      if ('serviceWorker' in navigator && location.protocol === 'https:')
+        navigator.serviceWorker.register('/sw-buses.js', { scope: '/Rutas_Buses' }).catch(() => {});
+      const btn = document.getElementById('btn-instalar'), ayuda = document.getElementById('ayuda-instalar');
+      const instalada = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+      if (!btn || instalada()) return;              // ya abierta como app: no se ofrece instalarla
+      let pedido = null;
+      window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedido = e; btn.hidden = false; });
+      window.addEventListener('appinstalled', () => { pedido = null; btn.hidden = true; ayuda.hidden = true; });
+      const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (esIOS) btn.hidden = false;
+      btn.addEventListener('click', async e => {
+        e.stopPropagation();                        // en el celular, tocar la cabecera abre/cierra el panel
+        if (pedido) {
+          pedido.prompt();
+          const { outcome } = await pedido.userChoice;
+          pedido = null;
+          if (outcome === 'accepted') btn.hidden = true;
+          return;
+        }
+        ayuda.hidden = !ayuda.hidden;               // iPhone: instrucciones
+      });
+      ayuda.querySelector('button').addEventListener('click', () => { ayuda.hidden = true; });
+    })();
 
     // ======================
     // TOOLTIP PROPIO (reemplaza al "title" del navegador en el panel y los controles del mapa)

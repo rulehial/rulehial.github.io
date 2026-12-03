@@ -1,0 +1,19 @@
+{
+  "name": "Buses Copiapó · Recorridos en tiempo real",
+  "short_name": "Buses Copiapó",
+  "description": "Las 12 líneas de buses de Copiapó en tiempo real: próximos buses en cada paradero, cómo llegar de A a B y horarios de hoy.",
+  "id": "/Rutas_Buses",
+  "start_url": "/Rutas_Buses",
+  "scope": "/Rutas_Buses",
+  "display": "standalone",
+  "orientation": "any",
+  "lang": "es-CL",
+  "background_color": "#25282a",
+  "theme_color": "#25282a",
+  "categories": ["travel", "navigation", "utilities"],
+  "icons": [
+    { "src": "/images/app-buses/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/images/app-buses/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/images/app-buses/icono-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
